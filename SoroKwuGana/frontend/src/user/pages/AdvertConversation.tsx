@@ -5,8 +5,25 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '../lib/api';
-import { uploadImage } from '../../admin/lib/uploadImage';
+
+// Use plain axios without admin auth headers
+import axios from 'axios';
+const publicApi = axios.create({ baseURL: '/api' });
+
+// Simple image upload for users — no auth token needed
+async function uploadImageAsUser(file: File): Promise<string> {
+  if (file.size > 20 * 1024 * 1024) throw new Error('File too large. Maximum is 20 MB.');
+  const form = new FormData();
+  form.append('image', file);
+  const res = await fetch('/api/upload', { method: 'POST', body: form });
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw new Error(j.message ?? 'Upload failed. Please try again.');
+  }
+  const j = await res.json();
+  if (!j.url) throw new Error('Upload succeeded but no URL returned.');
+  return j.url as string;
+}
 
 interface Message {
   _id: string;
@@ -62,7 +79,7 @@ export default function AdvertConversation() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['advert-conv', id],
-    queryFn: () => api.get(`/adverts/${id}/messages`).then(r => r.data),
+    queryFn: () => publicApi.get(`/adverts/${id}/messages`).then(r => r.data),
     refetchInterval: 10000, // poll every 10s for new admin messages
     enabled: !!id,
   });
@@ -77,7 +94,7 @@ export default function AdvertConversation() {
 
   const sendMutation = useMutation({
     mutationFn: (payload: { text: string; imageUrl?: string }) =>
-      api.post(`/adverts/${id}/messages`, payload).then(r => r.data),
+      publicApi.post(`/adverts/${id}/messages`, payload).then(r => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['advert-conv', id] });
       setText('');
@@ -92,7 +109,7 @@ export default function AdvertConversation() {
     let imageUrl = '';
     if (imageFile) {
       setUploading(true);
-      try { imageUrl = await uploadImage(imageFile); }
+      try { imageUrl = await uploadImageAsUser(imageFile); }
       catch (e: unknown) { setError((e as Error).message); setUploading(false); return; }
       setUploading(false);
     }

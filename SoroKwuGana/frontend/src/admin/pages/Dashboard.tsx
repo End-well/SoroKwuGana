@@ -420,7 +420,7 @@ export default function Dashboard() {
                       </span>
                       <Link
                         to={`/admin/posts/${post._id}/edit`}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs font-bold text-[#6C63FF] bg-[#6C63FF]/10 px-2.5 py-1 rounded-lg"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#6C63FF] bg-[#6C63FF]/10 hover:bg-[#6C63FF]/20 px-2.5 py-1 rounded-lg transition-colors sm:opacity-0 sm:group-hover:opacity-100"
                       >
                         Edit
                       </Link>

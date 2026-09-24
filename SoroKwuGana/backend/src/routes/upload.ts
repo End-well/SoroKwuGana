@@ -30,7 +30,6 @@ const upload = multer({
 // ── POST /api/upload ──────────────────────────────────────────────────────────
 router.post(
   '/',
-  authenticate,
   upload.single('image'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
