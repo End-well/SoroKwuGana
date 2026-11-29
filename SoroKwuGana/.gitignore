@@ -70,6 +70,14 @@ coverage/
 **/coverage/
 .nyc_output/
 
+<<<<<<< HEAD
+# Prisma
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Stray empty folders (VS Code file watcher artifact)
+apps/frontend/src/admin/
+=======
 # ── Misc ─────────────────────────────────────────────────────────────────────
 *.local
 .cache/
@@ -79,3 +87,4 @@ temp/
 
 # ── Stale artifact from old apps/ structure ───────────────────────────────────
 apps/
+>>>>>>> c3d54133d6fa350f351e60253bd86029fd540920
