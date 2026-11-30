@@ -16,7 +16,7 @@ export const getPostsByCategory = (category: string, params?: Record<string, str
   api.get('/posts', { params: { category, ...params } }).then(r => r.data);
 
 export const getTrendingPosts = () =>
-  api.get('/posts/trending').then(r => r.data);
+  api.get('/posts', { params: { limit: 8, sort: 'views', status: 'published' } }).then(r => r.data);
 
 // ── Categories ─────────────────────────────────────────────────────────────────
 export const getCategories = () =>

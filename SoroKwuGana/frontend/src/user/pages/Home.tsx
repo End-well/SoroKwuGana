@@ -9,7 +9,7 @@ import type { Post } from '../types';
 export default function Home() {
   const { data: latest, isLoading: latestLoading } = useQuery({
     queryKey: ['posts', 'latest'],
-    queryFn: () => getPosts({ limit: 9, sort: 'newest', status: 'published' }),
+    queryFn: () => getPosts({ limit: 9, sort: 'newest' }),
   });
 
   const { data: trendingData, isLoading: trendingLoading } = useQuery({

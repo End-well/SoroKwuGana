@@ -18,12 +18,13 @@ export default function Article() {
   });
 
   const { data: commentsData } = useQuery({
-    queryKey: ['comments', data?.post?._id],
-    queryFn: () => getCommentsByPost(data.post._id),
-    enabled: !!data?.post?._id,
+    queryKey: ['comments', post?._id],
+    queryFn: () => getCommentsByPost(post!._id),
+    enabled: !!post?._id,
   });
 
-  const post: Post | undefined = data?.post;
+  // API returns the post directly (not wrapped in { post: ... })
+  const post: Post | undefined = data?.post ?? (data?._id ? data : undefined);
   const related: Post[] = data?.related ?? [];
   const comments: Comment[] = commentsData?.comments ?? [];
 
