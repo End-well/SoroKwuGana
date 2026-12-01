@@ -4,6 +4,7 @@ import { getPosts } from '../lib/api';
 import ArticleCard from '../components/ui/ArticleCard';
 import { SkeletonList } from '../components/ui/SkeletonCard';
 import NewsletterWidget from '../components/ui/NewsletterWidget';
+import PageMeta from '../../components/PageMeta';
 import type { Post } from '../types';
 
 const CATEGORIES = [
@@ -102,6 +103,7 @@ export default function Home() {
 
   return (
     <div className="bg-white dark:bg-gray-950 min-h-screen">
+      <PageMeta />
 
       {/* ── Hero Section ── */}
       <section className="max-w-screen-xl mx-auto px-4 pt-6 pb-10">

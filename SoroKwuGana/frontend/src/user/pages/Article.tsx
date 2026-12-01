@@ -5,6 +5,7 @@ import { getPostBySlug, getCommentsByPost, submitComment, getPostsByCategory } f
 import ArticleCard from '../components/ui/ArticleCard';
 import CategoryBadge from '../components/ui/CategoryBadge';
 import { formatDate } from '../lib/utils';
+import PageMeta from '../../components/PageMeta';
 import type { Post } from '../types';
 
 interface Comment {
@@ -93,6 +94,15 @@ export default function Article() {
   return (
     <div className="max-w-screen-xl mx-auto px-4 py-10">
       <div className="max-w-3xl mx-auto">
+
+        {/* Dynamic OG / Twitter meta for social sharing */}
+        <PageMeta
+          title={post.title}
+          description={post.excerpt}
+          image={post.coverImage}
+          url={`/article/${post.slug}`}
+          type="article"
+        />
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6 flex-wrap">
