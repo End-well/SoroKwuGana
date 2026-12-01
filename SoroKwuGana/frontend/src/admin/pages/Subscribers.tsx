@@ -14,13 +14,13 @@ export default function Subscribers() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-subscribers'],
-    queryFn: () => api.get('/subscribers').then(r => r.data),
+    queryFn: () => api.get('/newsletter/subscribers').then(r => r.data), // correct endpoint
   });
 
-  const { data: stats } = useSubscriberStats();
+  const { data: stats } = useSubscriberStats(); // hits /newsletter/stats → { total, active, inactive }
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/subscribers/${id}`).then(r => r.data),
+    mutationFn: (id: string) => api.delete(`/newsletter/subscribers/${id}`).then(r => r.data), // correct endpoint
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-subscribers'] }),
   });
 
@@ -42,8 +42,8 @@ export default function Subscribers() {
         <div className="grid grid-cols-3 gap-3 mb-6">
           {[
             { label: 'Total', value: stats.total ?? 0, color: 'text-gray-900' },
-            { label: 'This Month', value: stats.thisMonth ?? 0, color: 'text-emerald-600' },
-            { label: 'This Week', value: stats.thisWeek ?? 0, color: 'text-[#6C63FF]' },
+            { label: 'Active', value: stats.active ?? 0, color: 'text-emerald-600' },
+            { label: 'Inactive', value: stats.inactive ?? 0, color: 'text-gray-400' },
           ].map(s => (
             <div key={s.label} className="bg-white rounded-2xl border border-gray-100 p-4 text-center">
               <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>

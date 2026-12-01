@@ -11,8 +11,7 @@ interface PostForm {
   excerpt: string;
   content: string;
   coverImage: string;
-  tiktokUrl: string;
-  category: string;
+  categoryId: string;
   tags: string;
   published: boolean;
 }
@@ -29,7 +28,7 @@ export default function PostEditor() {
 
   const [form, setForm] = useState<PostForm>({
     title: '', slug: '', excerpt: '', content: '',
-    coverImage: '', tiktokUrl: '', category: '', tags: '', published: false,
+    coverImage: '', categoryId: '', tags: '', published: false,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -38,10 +37,10 @@ export default function PostEditor() {
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Load existing post
+  // Load existing post via admin route (by ID, not slug)
   const { data: postData } = useQuery({
     queryKey: ['admin-post', id],
-    queryFn: () => api.get(`/posts/${id}`).then(r => r.data),
+    queryFn: () => api.get(`/admin/posts/${id}`).then(r => r.data),
     enabled: !!id,
   });
 
@@ -49,24 +48,23 @@ export default function PostEditor() {
     queryKey: ['admin', 'categories'],
     queryFn: () => api.get('/categories').then(r => r.data),
   });
-  const categories: Category[] = catData?.categories ?? catData ?? [];
+  const categories: Category[] = Array.isArray(catData) ? catData : (catData?.categories ?? []);
 
   useEffect(() => {
-    const post = postData?.post ?? postData;
-    if (post) {
-      setForm({
-        title: post.title ?? '',
-        slug: post.slug ?? '',
-        excerpt: post.excerpt ?? '',
-        content: post.content ?? '',
-        coverImage: post.coverImage ?? '',
-        tiktokUrl: post.tiktokUrl ?? '',
-        category: post.category?._id ?? post.category ?? '',
-        tags: Array.isArray(post.tags) ? post.tags.join(', ') : (post.tags ?? ''),
-        published: post.published ?? false,
-      });
-      if (post.coverImage) setImagePreview(post.coverImage);
-    }
+    if (!postData) return;
+    setForm({
+      title: postData.title ?? '',
+      slug: postData.slug ?? '',
+      excerpt: postData.excerpt ?? '',
+      content: postData.content ?? '',
+      coverImage: postData.coverImage ?? '',
+      categoryId: postData.category?._id ?? postData.category ?? '',
+      tags: Array.isArray(postData.tags)
+        ? postData.tags.map((t: { name?: string } | string) => (typeof t === 'string' ? t : t.name)).join(', ')
+        : '',
+      published: postData.published ?? false,
+    });
+    if (postData.coverImage) setImagePreview(postData.coverImage);
   }, [postData]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -96,16 +94,14 @@ export default function PostEditor() {
       setImageFile(null);
     } catch (e: unknown) {
       setError((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
+    } finally { setUploading(false); }
   };
 
   const saveMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       isNew
         ? api.post('/posts', payload).then(r => r.data)
-        : api.put(`/posts/${id}`, payload).then(r => r.data),
+        : api.patch(`/posts/${id}`, payload).then(r => r.data), // PATCH not PUT
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-posts'] });
       navigate('/admin/posts');
@@ -116,25 +112,26 @@ export default function PostEditor() {
     setSaving(true); setError('');
     try {
       const payload = {
-        ...form,
-        published: pub ?? form.published,
+        title: form.title,
+        slug: form.slug,
+        excerpt: form.excerpt,
+        content: form.content,
+        coverImage: form.coverImage || undefined,
+        categoryId: form.categoryId,  // backend expects 'categoryId' not 'category'
         tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+        published: pub ?? form.published,
       };
       await saveMutation.mutateAsync(payload);
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } } };
       setError(err?.response?.data?.message ?? 'Failed to save. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
   return (
     <div>
       <div className="flex items-center gap-4 mb-6">
-        <Link to="/admin/posts" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">
-          ← Posts
-        </Link>
+        <Link to="/admin/posts" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Posts</Link>
         <h1 className="text-2xl font-black text-gray-900">{isNew ? 'New Post' : 'Edit Post'}</h1>
       </div>
 
@@ -143,48 +140,46 @@ export default function PostEditor() {
       )}
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Main content */}
         <div className="lg:col-span-2 space-y-5">
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
             <div>
-              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Title *</label>
+              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Title *</label>
               <input name="title" value={form.title} onChange={handleChange} required
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                 placeholder="Enter article title…" />
             </div>
             <div>
-              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Slug</label>
+              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Slug</label>
               <input name="slug" value={form.slug} onChange={handleChange}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                 placeholder="auto-generated-from-title" />
             </div>
             <div>
-              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Excerpt</label>
+              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Excerpt</label>
               <textarea name="excerpt" value={form.excerpt} onChange={handleChange} rows={2}
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none"
                 placeholder="Short summary shown in article cards…" />
             </div>
             <div>
-              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Content *</label>
-              <textarea name="content" value={form.content} onChange={handleChange} rows={16} required
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none font-mono"
-                placeholder="Write your article here… HTML is supported." />
+              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Content * (HTML supported)</label>
+              <textarea name="content" value={form.content} onChange={handleChange} rows={20} required
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none font-mono leading-relaxed"
+                placeholder="<p>Write your article here…</p>" />
             </div>
           </div>
         </div>
 
-        {/* Sidebar */}
         <div className="space-y-5">
           {/* Publish */}
           <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3">
             <h3 className="text-sm font-black text-gray-900">Publish</h3>
             <label className="flex items-center gap-3 cursor-pointer">
               <input type="checkbox" name="published" checked={form.published} onChange={handleChange}
-                className="w-4 h-4 rounded text-[#6C63FF]" />
+                className="w-4 h-4 rounded accent-[#6C63FF]" />
               <span className="text-sm font-semibold text-gray-700">Publish immediately</span>
             </label>
             <div className="flex gap-2 pt-1">
-              <button onClick={() => handleSave()} disabled={saving}
+              <button onClick={() => handleSave(false)} disabled={saving}
                 className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50">
                 {saving ? 'Saving…' : 'Save Draft'}
               </button>
@@ -197,19 +192,17 @@ export default function PostEditor() {
 
           {/* Category */}
           <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">Category</label>
-            <select name="category" value={form.category} onChange={handleChange}
+            <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-2">Category *</label>
+            <select name="categoryId" value={form.categoryId} onChange={handleChange}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
               <option value="">Select category…</option>
-              {categories.map(c => (
-                <option key={c._id} value={c._id}>{c.name}</option>
-              ))}
+              {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
           </div>
 
           {/* Tags */}
           <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">Tags</label>
+            <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-2">Tags</label>
             <input name="tags" value={form.tags} onChange={handleChange}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               placeholder="nollywood, music, style (comma-separated)" />
@@ -217,19 +210,16 @@ export default function PostEditor() {
 
           {/* Cover Image */}
           <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3">
-            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block">Cover Image</label>
+            <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Cover Image</label>
             {imagePreview && (
               <div className="relative rounded-xl overflow-hidden aspect-[16/9]">
                 <img src={imagePreview} alt="Cover" className="w-full h-full object-cover" />
-                <button
-                  type="button"
+                <button type="button"
                   onClick={() => { setImagePreview(''); setForm(f => ({ ...f, coverImage: '' })); setImageFile(null); }}
-                  className="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors"
-                >✕</button>
+                  className="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center hover:bg-red-500 transition-colors">✕</button>
               </div>
             )}
-            <input
-              name="coverImage" value={form.coverImage} onChange={handleChange}
+            <input name="coverImage" value={form.coverImage} onChange={handleChange}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               placeholder="https://cdn.example.com/image.jpg" />
             <div className="flex gap-2">
@@ -245,16 +235,6 @@ export default function PostEditor() {
               )}
             </div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-          </div>
-
-          {/* TikTok */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-5">
-            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">
-              TikTok Video URL <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
-            <input name="tiktokUrl" value={form.tiktokUrl} onChange={handleChange}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-              placeholder="https://www.tiktok.com/@user/video/123…" />
           </div>
         </div>
       </div>

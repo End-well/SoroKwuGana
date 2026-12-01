@@ -13,7 +13,7 @@ export default function Users() {
   const qc = useQueryClient();
   const { user: me } = useAuth();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'EDITOR' as Role });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'AUTHOR' as Role });
   const [formError, setFormError] = useState('');
 
   const { data, isLoading } = useQuery({
@@ -23,11 +23,11 @@ export default function Users() {
   const users: AdminUser[] = data?.users ?? data ?? [];
 
   const createMutation = useMutation({
-    mutationFn: (payload: typeof form) => api.post('/auth/register', payload).then(r => r.data),
+    mutationFn: (payload: typeof form) => api.post('/users', payload).then(r => r.data), // /users not /auth/register
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-users'] });
       setShowForm(false);
-      setForm({ name: '', email: '', password: '', role: 'EDITOR' });
+      setForm({ name: '', email: '', password: '', role: 'AUTHOR' }); // AUTHOR not EDITOR
     },
     onError: (err: unknown) => {
       const e = err as { response?: { data?: { message?: string } } };
@@ -37,7 +37,7 @@ export default function Users() {
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ id, role }: { id: string; role: Role }) =>
-      api.patch(`/users/${id}/role`, { role }).then(r => r.data),
+      api.patch(`/users/${id}`, { role }).then(r => r.data), // PATCH /users/:id not /users/:id/role
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-users'] }),
   });
 
@@ -90,7 +90,7 @@ export default function Users() {
                 onChange={e => setForm(f => ({ ...f, role: e.target.value as Role }))}
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               >
-                <option value="EDITOR">Editor</option>
+                <option value="AUTHOR">Author</option>
                 <option value="ADMIN">Admin</option>
                 <option value="SUPER_ADMIN">Super Admin</option>
               </select>
@@ -157,7 +157,7 @@ export default function Users() {
                       onChange={e => updateRoleMutation.mutate({ id: u._id, role: e.target.value as Role })}
                       className={`text-xs font-bold px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#6C63FF] ${roleBadgeClass(u.role)}`}
                     >
-                      <option value="EDITOR">Editor</option>
+                      <option value="AUTHOR">Author</option>
                       <option value="ADMIN">Admin</option>
                       <option value="SUPER_ADMIN">Super Admin</option>
                     </select>

@@ -1,18 +1,13 @@
 import axios from 'axios';
 
-export const api = axios.create({
-  baseURL: '/api',
-  timeout: 20000,
-});
+export const api = axios.create({ baseURL: '/api', timeout: 20000 });
 
-// Attach JWT from localStorage on every request
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('admin_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Auto-logout on 401
 api.interceptors.response.use(
   r => r,
   err => {

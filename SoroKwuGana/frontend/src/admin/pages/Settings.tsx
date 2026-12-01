@@ -17,7 +17,8 @@ export default function Settings() {
     setProfileStatus('loading');
     try {
       const { data } = await api.patch('/auth/profile', profile);
-      setUser(data.user);
+      // Backend returns user document directly, not wrapped in { user: ... }
+      setUser(data);
       setProfileStatus('success');
       setProfileMsg('Profile updated successfully.');
     } catch (err: unknown) {
@@ -35,9 +36,10 @@ export default function Settings() {
     }
     setSecurityStatus('loading');
     try {
-      await api.patch('/auth/security', {
+      // Password change goes through /auth/profile with { password, currentPassword }
+      await api.patch('/auth/profile', {
+        password: security.newPassword,
         currentPassword: security.currentPassword,
-        newPassword: security.newPassword,
       });
       setSecurityStatus('success');
       setSecurityMsg('Password changed successfully.');

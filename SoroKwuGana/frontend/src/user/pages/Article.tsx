@@ -1,17 +1,32 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPostBySlug, getCommentsByPost, submitComment } from '../lib/api';
+import { getPostBySlug, getCommentsByPost, submitComment, getPostsByCategory } from '../lib/api';
 import ArticleCard from '../components/ui/ArticleCard';
 import CategoryBadge from '../components/ui/CategoryBadge';
 import { formatDate } from '../lib/utils';
-import type { Post, Comment } from '../types';
+import type { Post } from '../types';
+
+interface Comment {
+  _id: string;
+  guestName?: string;
+  author?: { name: string } | null;
+  content: string;
+  approved: boolean;
+  createdAt: string;
+}
+
+function authorName(c: Comment) {
+  if (c.author && typeof c.author === 'object') return c.author.name;
+  return c.guestName ?? 'Anonymous';
+}
 
 export default function Article() {
   const { slug } = useParams<{ slug: string }>();
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  // API returns post directly — no { post: ... } wrapper
+  const { data: post, isLoading } = useQuery<Post>({
     queryKey: ['post', slug],
     queryFn: () => getPostBySlug(slug!),
     enabled: !!slug,
@@ -19,26 +34,30 @@ export default function Article() {
 
   const { data: commentsData } = useQuery({
     queryKey: ['comments', post?._id],
-    queryFn: () => getCommentsByPost(post!._id),
+    queryFn: () => getCommentsByPost(post!._id),  // GET /comments/post/:postId
     enabled: !!post?._id,
   });
 
-  // API returns the post directly (not wrapped in { post: ... })
-  const post: Post | undefined = data?.post ?? (data?._id ? data : undefined);
-  const related: Post[] = data?.related ?? [];
-  const comments: Comment[] = commentsData?.comments ?? [];
+  // Related posts from same category
+  const { data: relatedData } = useQuery({
+    queryKey: ['related', post?.category?.slug],
+    queryFn: () => getPostsByCategory((post!.category as { slug: string }).slug, { limit: 3 }),
+    enabled: !!(post?.category as { slug?: string })?.slug,
+  });
 
-  // Comment form
-  const [author, setAuthor] = useState('');
+  const comments: Comment[] = commentsData?.comments ?? [];
+  const related: Post[] = (relatedData?.posts ?? []).filter((p: Post) => p._id !== post?._id).slice(0, 3);
+
+  // Comment form — no rating (backend doesn't support it)
+  const [guestName, setGuestName] = useState('');
   const [content, setContent] = useState('');
-  const [rating, setRating] = useState(0);
   const [submitted, setSubmitted] = useState(false);
 
   const commentMutation = useMutation({
-    mutationFn: () => submitComment({ post: post!._id, author, content, rating: rating || undefined }),
+    mutationFn: () => submitComment({ post: post!._id, author: guestName, content }),
     onSuccess: () => {
       setSubmitted(true);
-      setAuthor(''); setContent(''); setRating(0);
+      setGuestName(''); setContent('');
       qc.invalidateQueries({ queryKey: ['comments', post?._id] });
     },
   });
@@ -69,17 +88,19 @@ export default function Article() {
     );
   }
 
+  const category = post.category as { name: string; slug: string; parent?: string } | undefined;
+
   return (
     <div className="max-w-screen-xl mx-auto px-4 py-10">
       <div className="max-w-3xl mx-auto">
 
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6">
+        <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6 flex-wrap">
           <Link to="/" className="hover:text-[#6C63FF] transition-colors">Home</Link>
           <span>/</span>
-          {post.category && (
+          {category && (
             <>
-              <CategoryBadge name={post.category.name} slug={post.category.slug} parent={post.category.parent} size="sm" />
+              <CategoryBadge name={category.name} slug={category.slug} parent={category.parent} size="sm" />
               <span>/</span>
             </>
           )}
@@ -101,17 +122,17 @@ export default function Article() {
               <span className="font-semibold text-gray-700">{post.author.name}</span>
             </div>
           )}
-          <span>·</span>
+          <span className="text-gray-300">·</span>
           <span>{formatDate(post.createdAt)}</span>
           {post.readTime && (
             <>
-              <span>·</span>
+              <span className="text-gray-300">·</span>
               <span>{post.readTime} min read</span>
             </>
           )}
           {post.views != null && (
             <>
-              <span>·</span>
+              <span className="text-gray-300">·</span>
               <span>{post.views.toLocaleString()} views</span>
             </>
           )}
@@ -119,114 +140,61 @@ export default function Article() {
 
         {/* Cover image */}
         {post.coverImage && (
-          <div className="rounded-3xl overflow-hidden aspect-[16/9] mb-8">
+          <div className="rounded-3xl overflow-hidden aspect-[16/9] mb-10">
             <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover" />
-          </div>
-        )}
-
-        {/* TikTok embed */}
-        {post.tiktokUrl && (
-          <div className="mb-8 flex justify-center">
-            <div className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
-              <iframe
-                src={post.tiktokUrl.replace('tiktok.com/@', 'tiktok.com/embed/').replace('/video/', '/')}
-                width="325"
-                height="740"
-                allow="encrypted-media"
-                allowFullScreen
-                className="rounded-2xl"
-              />
-            </div>
           </div>
         )}
 
         {/* Content */}
         <article
-          className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-black prose-a:text-[#6C63FF] prose-img:rounded-2xl mb-12"
+          className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-black prose-headings:text-gray-900 prose-p:text-gray-700 prose-p:leading-relaxed prose-a:text-[#6C63FF] prose-img:rounded-2xl mb-12"
           dangerouslySetInnerHTML={{ __html: post.content ?? '' }}
         />
 
         {/* Tags */}
         {post.tags && post.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-12 pb-8 border-b border-gray-100">
-            {post.tags.map(tag => (
-              <span key={tag} className="text-xs font-semibold bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full">
-                #{tag}
+            {(post.tags as Array<{ name?: string } | string>).map((tag, i) => (
+              <span key={i} className="text-xs font-semibold bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full">
+                #{typeof tag === 'string' ? tag : tag.name}
               </span>
             ))}
           </div>
         )}
 
-        {/* Comments section */}
+        {/* Comments */}
         <section className="mb-16">
-          <h2 className="text-xl font-black text-gray-900 mb-6">
-            Comments ({comments.length})
-          </h2>
+          <h2 className="text-xl font-black text-gray-900 mb-6">Comments ({comments.length})</h2>
 
-          {/* Comment form */}
           {submitted ? (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-4 mb-6">
               <p className="text-sm font-semibold text-emerald-800">✅ Comment submitted! It will appear after moderation.</p>
             </div>
           ) : (
-            <form
-              onSubmit={e => { e.preventDefault(); commentMutation.mutate(); }}
-              className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-5 mb-8 space-y-3"
-            >
-              <h3 className="text-sm font-black text-gray-900 dark:text-white mb-1">Leave a comment</h3>
-
-              {/* Star rating */}
-              <div className="flex items-center gap-1">
-                {[1, 2, 3, 4, 5].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setRating(n)}
-                    className={`text-xl transition-transform hover:scale-110 ${n <= rating ? 'text-amber-400' : 'text-gray-300'}`}
-                  >★</button>
-                ))}
-                {rating > 0 && (
-                  <button type="button" onClick={() => setRating(0)} className="ml-2 text-xs text-gray-400 hover:text-red-500">clear</button>
-                )}
-              </div>
-
-              <input
-                value={author}
-                onChange={e => setAuthor(e.target.value)}
-                placeholder="Your name"
-                required
-                className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-              />
-              <textarea
-                value={content}
-                onChange={e => setContent(e.target.value)}
-                placeholder="Share your thoughts…"
-                required
-                rows={3}
-                className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none"
-              />
-              <button
-                type="submit"
-                disabled={commentMutation.isPending}
-                className="btn-primary text-sm py-2.5 px-6"
-              >
+            <form onSubmit={e => { e.preventDefault(); commentMutation.mutate(); }}
+              className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-5 mb-8 space-y-3">
+              <h3 className="text-sm font-black text-gray-900 dark:text-white">Leave a comment</h3>
+              <input value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="Your name" required
+                className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+              <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Share your thoughts…" required rows={3}
+                className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none" />
+              {commentMutation.isError && (
+                <p className="text-xs text-red-500">Failed to post. Please try again.</p>
+              )}
+              <button type="submit" disabled={commentMutation.isPending} className="btn-primary text-sm py-2.5 px-6">
                 {commentMutation.isPending ? 'Posting…' : 'Post Comment'}
               </button>
             </form>
           )}
 
-          {/* Comments list */}
           <div className="space-y-4">
             {comments.map(c => (
               <div key={c._id} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-black text-gray-900 dark:text-white">{c.author}</span>
-                  {c.rating && (
-                    <span className="text-xs text-amber-400">{'★'.repeat(c.rating)}{'☆'.repeat(5 - c.rating)}</span>
-                  )}
+                  <span className="text-sm font-black text-gray-900 dark:text-white">{authorName(c)}</span>
+                  <span className="text-xs text-gray-400">{formatDate(c.createdAt)}</span>
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{c.content}</p>
-                <p className="text-xs text-gray-400 mt-2">{formatDate(c.createdAt)}</p>
               </div>
             ))}
             {comments.length === 0 && (
@@ -235,11 +203,11 @@ export default function Article() {
           </div>
         </section>
 
-        {/* Related articles */}
+        {/* Related */}
         {related.length > 0 && (
           <section>
             <h2 className="text-xl font-black text-gray-900 dark:text-white mb-6">Related Stories</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid sm:grid-cols-3 gap-5">
               {related.map(p => <ArticleCard key={p._id} post={p} />)}
             </div>
           </section>

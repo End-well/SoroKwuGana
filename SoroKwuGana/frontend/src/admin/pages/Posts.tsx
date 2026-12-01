@@ -17,13 +17,12 @@ export default function Posts() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-posts', search, status, category],
-    queryFn: () => api.get('/posts', {
+    queryFn: () => api.get('/admin/posts', {   // admin route shows all posts including drafts
       params: {
         search: search || undefined,
         status: status !== 'all' ? status : undefined,
         category: category || undefined,
         limit: 50,
-        adminView: true,
       },
     }).then(r => r.data),
   });

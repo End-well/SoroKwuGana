@@ -9,6 +9,7 @@ import uploadRouter     from './upload.js';
 import newsletterRouter from './newsletter.js';
 import advertsRouter    from './adverts.js';
 import rssRouter        from './rss.js';
+import contactRouter    from './contact.js';
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.use('/admin',      adminRouter);
 router.use('/upload',     uploadRouter);
 router.use('/newsletter', newsletterRouter);
 router.use('/adverts',    advertsRouter);
+router.use('/contact',    contactRouter);
 
 // RSS feed — Zapier/IFTTT/Buffer subscribe to this
 router.use('/rss',        rssRouter);

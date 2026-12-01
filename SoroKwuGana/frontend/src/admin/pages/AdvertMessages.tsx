@@ -36,7 +36,7 @@ export default function AdvertMessages() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-advert-messages', id],
-    queryFn: () => api.get(`/adverts/${id}/messages`).then(r => r.data),
+    queryFn: () => api.get(`/adverts/${id}/messages/admin`).then(r => r.data), // admin endpoint
     refetchInterval: 15000,
     enabled: !!id,
   });
@@ -49,8 +49,8 @@ export default function AdvertMessages() {
   }, [messages.length]);
 
   const sendMutation = useMutation({
-    mutationFn: (payload: { text: string; imageUrl?: string; sender: 'admin' }) =>
-      api.post(`/adverts/${id}/messages`, payload).then(r => r.data),
+    mutationFn: (payload: { text: string; imageUrl?: string }) =>
+      api.post(`/adverts/${id}/messages/admin`, payload).then(r => r.data), // admin endpoint
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-advert-messages', id] });
       setText('');
@@ -71,11 +71,7 @@ export default function AdvertMessages() {
     }
     setSending(true);
     try {
-      await sendMutation.mutateAsync({
-        text: text.trim() || (imageUrl ? '📎 Image attached' : ''),
-        imageUrl: imageUrl || undefined,
-        sender: 'admin',
-      });
+      await sendMutation.mutateAsync({ text: text.trim() || '📎 Image attached', imageUrl: imageUrl || undefined });
     } catch {
       setError('Failed to send. Please try again.');
     } finally {

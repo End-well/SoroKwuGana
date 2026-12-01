@@ -29,7 +29,7 @@ export default function Advertise() {
     setLoading(true); setError('');
     try {
       const data = await submitAdvert({ ...form, plan, amount: PLANS.find(p => p.id === plan)?.price });
-      setAdvertId(data.advert?._id ?? data._id ?? '');
+      setAdvertId(data.id ?? data.advert?._id ?? ''); // backend returns { message, id, amount, plan }
       setStep(3);
     } catch (err: unknown) {
       const e2 = err as { response?: { data?: { message?: string } } };

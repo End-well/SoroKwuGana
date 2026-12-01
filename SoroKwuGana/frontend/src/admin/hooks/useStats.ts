@@ -28,7 +28,7 @@ export function useCategories() {
 export function useSubscriberStats() {
   return useQuery({
     queryKey: ['admin', 'subscriber-stats'],
-    queryFn: () => api.get('/admin/subscriber-stats').then(r => r.data),
+    queryFn: () => api.get('/newsletter/stats').then(r => r.data), // { total, active, inactive }
     staleTime: 1000 * 60 * 5,
   });
 }
