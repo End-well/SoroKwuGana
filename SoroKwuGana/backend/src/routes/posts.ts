@@ -4,6 +4,7 @@ import { Post } from '../models/Post.js';
 import { Tag } from '../models/Tag.js';
 import { Category } from '../models/Category.js';
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth.js';
+import { tweetPost } from '../lib/twitter.js';
 
 const router = Router();
 
@@ -128,6 +129,16 @@ router.post('/', authenticate, requireRole('ADMIN', 'SUPER_ADMIN', 'AUTHOR'),
         .populate('author', 'name avatar')
         .populate('tags', 'name slug');
 
+      // Auto-tweet when published
+      if (rest.published && populated) {
+        tweetPost({
+          title: populated.title,
+          slug: populated.slug,
+          excerpt: populated.excerpt,
+          category: populated.category as { name: string } | undefined,
+        }).catch(err => console.warn('Auto-tweet failed:', err.message));
+      }
+
       res.status(201).json(populated);
     } catch (err) {
       next(err);
@@ -165,6 +176,17 @@ router.patch('/:id', authenticate, requireRole('ADMIN', 'SUPER_ADMIN', 'AUTHOR')
         res.status(404).json({ message: 'Post not found' });
         return;
       }
+
+      // Auto-tweet when a post is first published (was draft, now published)
+      if (rest.published === true && update.publishedAt) {
+        tweetPost({
+          title: post.title,
+          slug: post.slug,
+          excerpt: post.excerpt,
+          category: post.category as { name: string } | undefined,
+        }).catch(err => console.warn('Auto-tweet failed:', err.message));
+      }
+
       res.json(post);
     } catch (err) {
       next(err);

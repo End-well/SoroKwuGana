@@ -35,7 +35,7 @@ export default function Contact() {
         {[
           { icon: '📧', label: 'Email', value: 'sorokwugana@gmail.com', href: 'mailto:sorokwugana@gmail.com' },
           { icon: '📸', label: 'Instagram', value: '@sorokwugana', href: 'https://instagram.com/sorokwugana' },
-          { icon: '🐦', label: 'Twitter/X', value: '@sorokwugana', href: 'https://x.com/sorokwugana' },
+          { icon: '🐦', label: 'Twitter/X', value: '@SoroKwuGan1l', href: 'https://x.com/SoroKwuGan1l' },
         ].map(c => (
           <a key={c.label} href={c.href} target="_blank" rel="noopener noreferrer"
             className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-5 hover:bg-[#6C63FF]/5 hover:border-[#6C63FF]/20 border border-transparent transition-all"
