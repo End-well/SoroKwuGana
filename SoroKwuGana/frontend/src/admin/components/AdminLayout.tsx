@@ -124,10 +124,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       {/* Logo */}
       <div className="flex items-center justify-between px-5 h-16 border-b border-white/10 flex-shrink-0">
         <Link to="/admin" className="flex items-center gap-2.5" onClick={onClose}>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#6C63FF] to-[#FF4D6D] flex items-center justify-center shadow-lg shadow-purple-900/30">
-            <span className="text-white font-black text-xs">SK</span>
-          </div>
-          <span className="font-black text-white text-base">Admin</span>
+          <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-9 h-9 flex-shrink-0" />
+          <span className="font-black text-white text-sm tracking-wide">Admin Panel</span>
         </Link>
         {onClose && (
           <button onClick={onClose} className="lg:hidden p-1 text-white/50 hover:text-white transition-colors">

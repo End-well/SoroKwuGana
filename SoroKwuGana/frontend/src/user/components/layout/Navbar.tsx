@@ -80,15 +80,21 @@ export default function Navbar() {
 
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 group">
-              <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#6C63FF] to-[#FF4D6D] flex items-center justify-center shadow-lg shadow-purple-500/25 group-hover:shadow-purple-500/40 transition-shadow">
-                <span className="text-white font-black text-sm leading-none">SK</span>
-                <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#FF4D6D] rounded-full border-2 border-white dark:border-gray-950" />
-              </div>
+              <img
+                src="/logo-icon.svg"
+                alt="SoroKwuGana"
+                className="w-10 h-10 group-hover:scale-105 transition-transform duration-200"
+              />
               <div className="hidden sm:block">
-                <span className="font-black text-gray-900 dark:text-white text-lg leading-none block">
-                  Soro<span className="text-[#6C63FF]">Kwu</span><span className="text-[#FF4D6D]">Gana</span>
-                </span>
-                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest leading-none">Nigeria's Entertainment Hub</span>
+                <span className="font-black text-lg leading-none block" style={{
+                  background: 'linear-gradient(135deg, #E8566A, #F4886A)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                  fontFamily: "'Arial Black', Arial, sans-serif",
+                  letterSpacing: '1px',
+                }}>SOROKWUGANA</span>
+                <span className="text-[9px] font-bold text-[#F4886A]/60 uppercase tracking-widest leading-none">Nigeria's Entertainment Hub</span>
               </div>
             </Link>
 

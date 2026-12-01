@@ -33,11 +33,13 @@ export default function Login() {
       <div className="relative w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#6C63FF] to-[#FF4D6D] shadow-2xl shadow-purple-500/40 mb-4">
-            <span className="text-white font-black text-xl">SK</span>
+          <div className="flex justify-center mb-4">
+            <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-20 h-20 drop-shadow-2xl" />
           </div>
-          <h1 className="text-2xl font-black text-white">SoroKwuGana Admin</h1>
-          <p className="text-sm text-white/50 mt-1">Sign in to manage your content</p>
+          <h1 className="font-black text-white" style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '2px', fontSize: '18px' }}>
+            SOROKWUGANA
+          </h1>
+          <p className="text-sm text-white/50 mt-1">Admin Dashboard</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-7 space-y-4">

@@ -10,11 +10,14 @@ export default function Footer() {
 
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6C63FF] to-[#FF4D6D] flex items-center justify-center">
-                <span className="text-white font-black text-sm">SK</span>
+            <div className="flex items-center gap-3 mb-4">
+              <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-10 h-10 flex-shrink-0" />
+              <div>
+                <span className="font-black text-white text-base tracking-wide" style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '1px' }}>
+                  SOROKWUGANA
+                </span>
+                <p className="text-[9px] font-bold tracking-widest text-white/40 uppercase">Blog</p>
               </div>
-              <span className="font-black text-white text-xl">SoroKwuGana</span>
             </div>
             <p className="text-sm text-white/50 leading-relaxed">
               Nigeria's freshest voice on entertainment, celebrity, fashion, beauty, and lifestyle.
