@@ -5,6 +5,8 @@ import api from '../lib/api';
 import { uploadImage } from '../lib/uploadImage';
 import type { Category } from '../types';
 
+type PostType = 'article' | 'story' | 'video';
+
 interface PostForm {
   title: string;
   slug: string;
@@ -14,10 +16,23 @@ interface PostForm {
   categoryId: string;
   tags: string;
   published: boolean;
+  postType: PostType;
+  videoUrl: string;    // YouTube / TikTok / any embed URL
+  storyText: string;   // short story / caption
 }
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function getYouTubeId(url: string) {
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\s]+)/);
+  return m?.[1] ?? null;
+}
+
+function getTikTokId(url: string) {
+  const m = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
+  return m?.[1] ?? null;
 }
 
 export default function PostEditor() {
@@ -29,6 +44,7 @@ export default function PostEditor() {
   const [form, setForm] = useState<PostForm>({
     title: '', slug: '', excerpt: '', content: '',
     coverImage: '', categoryId: '', tags: '', published: false,
+    postType: 'article', videoUrl: '', storyText: '',
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -37,7 +53,6 @@ export default function PostEditor() {
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Load existing post via admin route (by ID, not slug)
   const { data: postData } = useQuery({
     queryKey: ['admin-post', id],
     queryFn: () => api.get(`/admin/posts/${id}`).then(r => r.data),
@@ -63,6 +78,9 @@ export default function PostEditor() {
         ? postData.tags.map((t: { name?: string } | string) => (typeof t === 'string' ? t : t.name)).join(', ')
         : '',
       published: postData.published ?? false,
+      postType: postData.postType ?? 'article',
+      videoUrl: postData.videoUrl ?? '',
+      storyText: postData.storyText ?? '',
     });
     if (postData.coverImage) setImagePreview(postData.coverImage);
   }, [postData]);
@@ -101,7 +119,7 @@ export default function PostEditor() {
     mutationFn: (payload: Record<string, unknown>) =>
       isNew
         ? api.post('/posts', payload).then(r => r.data)
-        : api.patch(`/posts/${id}`, payload).then(r => r.data), // PATCH not PUT
+        : api.patch(`/posts/${id}`, payload).then(r => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-posts'] });
       navigate('/admin/posts');
@@ -111,15 +129,35 @@ export default function PostEditor() {
   const handleSave = async (pub?: boolean) => {
     setSaving(true); setError('');
     try {
+      // Build content from postType
+      let finalContent = form.content;
+      if (form.postType === 'story') {
+        finalContent = form.storyText
+          ? `<p class="story-text">${form.storyText.replace(/\n/g, '</p><p class="story-text">')}</p>`
+          : form.content;
+      }
+      if (form.postType === 'video' && form.videoUrl) {
+        const ytId = getYouTubeId(form.videoUrl);
+        const ttId = getTikTokId(form.videoUrl);
+        const embedHtml = ytId
+          ? `<div class="video-embed"><iframe src="https://www.youtube.com/embed/${ytId}" frameborder="0" allowfullscreen></iframe></div>`
+          : ttId
+          ? `<div class="tiktok-embed"><blockquote class="tiktok-embed" cite="${form.videoUrl}" data-video-id="${ttId}"><script async src="https://www.tiktok.com/embed.js"></script></blockquote></div>`
+          : `<div class="video-embed"><a href="${form.videoUrl}" target="_blank">${form.videoUrl}</a></div>`;
+        finalContent = embedHtml + (form.content ? `\n${form.content}` : '');
+      }
+
       const payload = {
         title: form.title,
         slug: form.slug,
         excerpt: form.excerpt,
-        content: form.content,
+        content: finalContent,
         coverImage: form.coverImage || undefined,
-        categoryId: form.categoryId,  // backend expects 'categoryId' not 'category'
+        categoryId: form.categoryId,
         tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
         published: pub ?? form.published,
+        videoUrl: form.videoUrl || undefined,
+        postType: form.postType,
       };
       await saveMutation.mutateAsync(payload);
     } catch (e: unknown) {
@@ -127,6 +165,14 @@ export default function PostEditor() {
       setError(err?.response?.data?.message ?? 'Failed to save. Please try again.');
     } finally { setSaving(false); }
   };
+
+  const POST_TYPES: { value: PostType; label: string; emoji: string; desc: string }[] = [
+    { value: 'article', label: 'Article',  emoji: '📰', desc: 'Full written article with text and images' },
+    { value: 'story',   label: 'Story',    emoji: '✍️', desc: 'Short story or caption post' },
+    { value: 'video',   label: 'Video',    emoji: '🎬', desc: 'YouTube or TikTok video post' },
+  ];
+
+  const ytPreviewId = getYouTubeId(form.videoUrl);
 
   return (
     <div>
@@ -139,14 +185,38 @@ export default function PostEditor() {
         <div className="mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">{error}</div>
       )}
 
+      {/* Post type selector */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-5">
+        <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-3">Post Type</label>
+        <div className="grid grid-cols-3 gap-3">
+          {POST_TYPES.map(pt => (
+            <button
+              key={pt.value}
+              type="button"
+              onClick={() => setForm(f => ({ ...f, postType: pt.value }))}
+              className={`flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all text-center ${
+                form.postType === pt.value
+                  ? 'border-[#6C63FF] bg-[#6C63FF]/5'
+                  : 'border-gray-200 hover:border-gray-300 bg-white'
+              }`}
+            >
+              <span className="text-2xl">{pt.emoji}</span>
+              <span className="font-bold text-sm text-gray-900">{pt.label}</span>
+              <span className="text-xs text-gray-400 leading-tight">{pt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid lg:grid-cols-3 gap-6">
+        {/* Main */}
         <div className="lg:col-span-2 space-y-5">
           <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
             <div>
               <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Title *</label>
               <input name="title" value={form.title} onChange={handleChange} required
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-                placeholder="Enter article title…" />
+                placeholder="Enter post title…" />
             </div>
             <div>
               <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Slug</label>
@@ -160,15 +230,56 @@ export default function PostEditor() {
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none"
                 placeholder="Short summary shown in article cards…" />
             </div>
+
+            {/* Video URL — only for video type */}
+            {form.postType === 'video' && (
+              <div>
+                <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">
+                  🎬 Video URL <span className="text-gray-400 font-normal">(YouTube or TikTok)</span>
+                </label>
+                <input name="videoUrl" value={form.videoUrl} onChange={handleChange}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                  placeholder="https://youtube.com/watch?v=... or https://tiktok.com/@.../video/..." />
+                {ytPreviewId && (
+                  <div className="mt-3 rounded-xl overflow-hidden aspect-video">
+                    <iframe
+                      src={`https://www.youtube.com/embed/${ytPreviewId}`}
+                      className="w-full h-full"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Story text — only for story type */}
+            {form.postType === 'story' && (
+              <div>
+                <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">
+                  ✍️ Story / Caption
+                </label>
+                <textarea name="storyText" value={form.storyText} onChange={handleChange} rows={6}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none leading-relaxed"
+                  placeholder="Tell your story… (plain text, no HTML needed)" />
+                <p className="text-xs text-gray-400 mt-1">Each paragraph will be automatically formatted.</p>
+              </div>
+            )}
+
+            {/* Full content — always shown for articles, optional for others */}
             <div>
-              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">Content * (HTML supported)</label>
-              <textarea name="content" value={form.content} onChange={handleChange} rows={20} required
+              <label className="text-xs font-black text-gray-400 uppercase tracking-wider block mb-1.5">
+                {form.postType === 'article' ? 'Content * (HTML supported)' : 'Additional Content (optional)'}
+              </label>
+              <textarea name="content" value={form.content} onChange={handleChange}
+                rows={form.postType === 'article' ? 20 : 6}
+                required={form.postType === 'article'}
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none font-mono leading-relaxed"
-                placeholder="<p>Write your article here…</p>" />
+                placeholder={form.postType === 'article' ? '<p>Write your article here…</p>' : 'Extra context or description…'} />
             </div>
           </div>
         </div>
 
+        {/* Sidebar */}
         <div className="space-y-5">
           {/* Publish */}
           <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3">
@@ -178,6 +289,11 @@ export default function PostEditor() {
                 className="w-4 h-4 rounded accent-[#6C63FF]" />
               <span className="text-sm font-semibold text-gray-700">Publish immediately</span>
             </label>
+            {form.published && (
+              <p className="text-xs text-emerald-600 bg-emerald-50 rounded-xl px-3 py-2">
+                🐦 Will auto-tweet to @SoroKwuGan1l when published
+              </p>
+            )}
             <div className="flex gap-2 pt-1">
               <button onClick={() => handleSave(false)} disabled={saving}
                 className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm py-2.5 rounded-xl transition-colors disabled:opacity-50">
@@ -212,7 +328,7 @@ export default function PostEditor() {
           <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3">
             <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Cover Image</label>
             {imagePreview && (
-              <div className="relative rounded-xl overflow-hidden aspect-[16/9]">
+              <div className="relative rounded-xl overflow-hidden" style={{ aspectRatio: '16/9' }}>
                 <img src={imagePreview} alt="Cover" className="w-full h-full object-cover" />
                 <button type="button"
                   onClick={() => { setImagePreview(''); setForm(f => ({ ...f, coverImage: '' })); setImageFile(null); }}
@@ -235,6 +351,24 @@ export default function PostEditor() {
               )}
             </div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+          </div>
+
+          {/* Social preview */}
+          <div className="bg-gradient-to-br from-[#1a1040] to-[#2d1b69] rounded-2xl p-4">
+            <p className="text-xs font-black text-white/50 uppercase tracking-wider mb-3">Social Preview</p>
+            <div className="bg-white/10 rounded-xl p-3 space-y-1.5">
+              {imagePreview && (
+                <div className="rounded-lg overflow-hidden" style={{ aspectRatio: '16/9' }}>
+                  <img src={imagePreview} alt="" className="w-full h-full object-cover" />
+                </div>
+              )}
+              <p className="text-xs font-bold text-white line-clamp-2">{form.title || 'Post title…'}</p>
+              <p className="text-xs text-white/50 line-clamp-2">{form.excerpt || 'Post excerpt…'}</p>
+              <p className="text-[10px] text-white/30">sorokwugana.com.ng</p>
+            </div>
+            <p className="text-[10px] text-white/40 mt-2 text-center">
+              🐦 Auto-tweets to @SoroKwuGan1l on publish
+            </p>
           </div>
         </div>
       </div>
