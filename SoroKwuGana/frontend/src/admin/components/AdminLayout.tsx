@@ -88,8 +88,9 @@ const navGroups: NavGroup[] = [
     group: 'Business',
     minRole: 'ADMIN',
     items: [
-      { label: 'Adverts',     href: '/admin/adverts',     icon: IC.advert,     minRole: 'ADMIN' },
-      { label: 'Subscribers', href: '/admin/subscribers', icon: IC.subscriber, minRole: 'ADMIN' },
+      { label: 'Adverts',          href: '/admin/adverts',          icon: IC.advert,     minRole: 'ADMIN' },
+      { label: 'Advert Settings',  href: '/admin/adverts/settings', icon: IC.settings,   minRole: 'ADMIN' },
+      { label: 'Subscribers',      href: '/admin/subscribers',      icon: IC.subscriber, minRole: 'ADMIN' },
     ],
   },
   {

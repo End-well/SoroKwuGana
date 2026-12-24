@@ -14,26 +14,37 @@ interface Plan {
   id: string;
   label: string;
   price: number;
+  popular: boolean;
   features: string[];
 }
 
-const DEFAULT_PLANS: Plan[] = [
-  { id: '1month',  label: '1 Month',  price: 15000,  features: ['1 banner ad', 'Standard placement', 'Basic analytics'] },
-  { id: '6months', label: '6 Months', price: 75000,  features: ['2 banner ads', 'Premium placement', 'Full analytics', '10% discount'] },
-  { id: '1year',   label: '1 Year',   price: 120000, features: ['3 banner ads', 'Top placement + sponsored posts', 'Full analytics', '33% discount'] },
-];
-
 function formatNGN(n: number) { return `₦${n.toLocaleString('en-NG')}`; }
+
+const NIGERIAN_BANKS = [
+  'Access Bank', 'Citibank Nigeria', 'Ecobank Nigeria', 'Fidelity Bank',
+  'First Bank of Nigeria', 'First City Monument Bank (FCMB)', 'Globus Bank',
+  'Guaranty Trust Bank (GTBank)', 'Heritage Bank', 'Keystone Bank',
+  'Lotus Bank', 'Parallex Bank', 'Polaris Bank', 'Providus Bank',
+  'Stanbic IBTC Bank', 'Standard Chartered Bank', 'Sterling Bank',
+  'SunTrust Bank', 'Taj Bank', 'Titan Trust Bank', 'Union Bank of Nigeria',
+  'United Bank for Africa (UBA)', 'Unity Bank', 'Wema Bank', 'Zenith Bank',
+  'Kuda Bank', 'Opay', 'PalmPay', 'Moniepoint', 'VFD Microfinance Bank',
+];
 
 export default function AdvertSettings() {
   const qc = useQueryClient();
+
+  // ── Status messages ────────────────────────────────────────────────────────
+  const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const showMsg = (text: string, type: 'success' | 'error') => {
+    setMsg({ text, type });
+    setTimeout(() => setMsg(null), 4000);
+  };
 
   // ── Payment Settings ───────────────────────────────────────────────────────
   const [payment, setPayment] = useState<PaymentSettings>({
     bankName: '', accountName: '', accountNumber: '', bankCode: '', additionalInfo: '',
   });
-  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
-  const [paymentMsg, setPaymentMsg] = useState('');
 
   const { data: paymentData } = useQuery({
     queryKey: ['payment-settings'],
@@ -43,129 +54,91 @@ export default function AdvertSettings() {
   useEffect(() => {
     if (paymentData) {
       setPayment({
-        bankName: paymentData.bankName ?? '',
-        accountName: paymentData.accountName ?? '',
-        accountNumber: paymentData.accountNumber ?? '',
-        bankCode: paymentData.bankCode ?? '',
-        additionalInfo: paymentData.additionalInfo ?? '',
+        bankName:       paymentData.bankName       ?? '',
+        accountName:    paymentData.accountName    ?? '',
+        accountNumber:  paymentData.accountNumber  ?? '',
+        bankCode:       paymentData.bankCode        ?? '',
+        additionalInfo: paymentData.additionalInfo  ?? '',
       });
     }
   }, [paymentData]);
 
-  const savePaymentMutation = useMutation({
+  const savePayment = useMutation({
     mutationFn: () => api.put('/adverts/payment-settings', payment).then(r => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['payment-settings'] });
-      setPaymentStatus('success');
-      setPaymentMsg('Payment settings saved successfully.');
-      setTimeout(() => setPaymentStatus('idle'), 3000);
-    },
-    onError: (err: unknown) => {
-      const e = err as { response?: { data?: { message?: string } } };
-      setPaymentStatus('error');
-      setPaymentMsg(e?.response?.data?.message ?? 'Failed to save.');
-    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['payment-settings'] }); showMsg('Payment details saved!', 'success'); },
+    onError: () => showMsg('Failed to save payment details.', 'error'),
   });
 
-  // ── Plans (local state — displayed on the advertise page) ──────────────────
-  const [plans, setPlans] = useState<Plan[]>(DEFAULT_PLANS);
+  // ── Plan Settings ──────────────────────────────────────────────────────────
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [editingPlan, setEditingPlan] = useState<string | null>(null);
 
-  const updatePlanPrice = (id: string, price: number) => {
-    setPlans(ps => ps.map(p => p.id === id ? { ...p, price } : p));
-  };
+  const { data: planData } = useQuery({
+    queryKey: ['plan-settings'],
+    queryFn: () => api.get('/adverts/plan-settings').then(r => r.data),
+  });
 
-  const updatePlanFeature = (id: string, idx: number, value: string) => {
-    setPlans(ps => ps.map(p => p.id === id
-      ? { ...p, features: p.features.map((f, i) => i === idx ? value : f) }
-      : p
-    ));
-  };
+  useEffect(() => {
+    if (planData?.plans?.length) setPlans(planData.plans);
+  }, [planData]);
 
-  const addFeature = (id: string) => {
-    setPlans(ps => ps.map(p => p.id === id
-      ? { ...p, features: [...p.features, ''] }
-      : p
-    ));
-  };
+  const savePlans = useMutation({
+    mutationFn: () => api.put('/adverts/plan-settings', { plans }).then(r => r.data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['plan-settings'] }); showMsg('Plans saved! Changes are live immediately.', 'success'); },
+    onError: () => showMsg('Failed to save plans.', 'error'),
+  });
 
-  const removeFeature = (id: string, idx: number) => {
-    setPlans(ps => ps.map(p => p.id === id
-      ? { ...p, features: p.features.filter((_, i) => i !== idx) }
-      : p
-    ));
-  };
-
-  const savePlans = async () => {
-    // Save plans to backend settings endpoint
-    try {
-      await api.put('/adverts/plan-settings', { plans });
-      setPaymentStatus('success');
-      setPaymentMsg('Plans updated! Redeploy frontend to reflect price changes.');
-      setTimeout(() => setPaymentStatus('idle'), 4000);
-    } catch {
-      // Plan settings endpoint may not exist yet — show instructions
-      setPaymentStatus('error');
-      setPaymentMsg('To update prices, contact your developer or update frontend/src/user/pages/Advertise.tsx');
-    }
-  };
-
-  const NIGERIAN_BANKS = [
-    'Access Bank', 'Citibank Nigeria', 'Ecobank Nigeria', 'Fidelity Bank',
-    'First Bank of Nigeria', 'First City Monument Bank (FCMB)', 'Globus Bank',
-    'Guaranty Trust Bank (GTBank)', 'Heritage Bank', 'Keystone Bank',
-    'Lotus Bank', 'Parallex Bank', 'Polaris Bank', 'Providus Bank',
-    'Stanbic IBTC Bank', 'Standard Chartered Bank', 'Sterling Bank',
-    'SunTrust Bank', 'Taj Bank', 'Titan Trust Bank', 'Union Bank of Nigeria',
-    'United Bank for Africa (UBA)', 'Unity Bank', 'Wema Bank', 'Zenith Bank',
-    'Kuda Bank', 'Opay', 'PalmPay', 'Moniepoint', 'VFD Microfinance Bank',
-  ];
+  const updatePrice   = (id: string, price: number)                      => setPlans(ps => ps.map(p => p.id === id ? { ...p, price } : p));
+  const updatePopular = (id: string, popular: boolean)                   => setPlans(ps => ps.map(p => p.id === id ? { ...p, popular } : p));
+  const updateFeature = (id: string, i: number, val: string)             => setPlans(ps => ps.map(p => p.id === id ? { ...p, features: p.features.map((f, j) => j === i ? val : f) } : p));
+  const addFeature    = (id: string)                                      => setPlans(ps => ps.map(p => p.id === id ? { ...p, features: [...p.features, ''] } : p));
+  const removeFeature = (id: string, i: number)                          => setPlans(ps => ps.map(p => p.id === id ? { ...p, features: p.features.filter((_, j) => j !== i) } : p));
 
   return (
     <div className="max-w-3xl space-y-8">
       <div>
         <h1 className="text-2xl font-black text-gray-900">Advert Settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Configure payment details and advertising plans</p>
+        <p className="text-sm text-gray-500 mt-1">Configure payment details and advertising plan prices</p>
       </div>
 
-      {paymentStatus !== 'idle' && (
-        <div className={`rounded-xl px-4 py-3 text-sm font-semibold ${
-          paymentStatus === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-          paymentStatus === 'error'   ? 'bg-red-50 text-red-600 border border-red-200' :
-          'bg-blue-50 text-blue-700 border border-blue-200'
+      {/* Status message */}
+      {msg && (
+        <div className={`rounded-xl px-4 py-3 text-sm font-semibold border ${
+          msg.type === 'success'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-red-50 text-red-600 border-red-200'
         }`}>
-          {paymentMsg}
+          {msg.type === 'success' ? '✅' : '❌'} {msg.text}
         </div>
       )}
 
-      {/* ── Payment Settings ── */}
+      {/* ── Payment Details ── */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
             <span className="text-xl">🏦</span>
           </div>
           <div>
             <h2 className="text-base font-black text-gray-900">Payment Details</h2>
-            <p className="text-xs text-gray-400">Shown to advertisers after their advert is approved</p>
+            <p className="text-xs text-gray-400">Shown to advertisers automatically after their advert is approved</p>
           </div>
         </div>
 
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <div>
+            <div className="sm:col-span-2">
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Bank Name *</label>
               <select value={payment.bankName}
                 onChange={e => setPayment(p => ({ ...p, bankName: e.target.value }))}
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
-                <option value="">Select bank…</option>
+                <option value="">Select your bank…</option>
                 {NIGERIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
-              <input
-                value={payment.bankName}
+              {/* Manual override */}
+              <input value={payment.bankName}
                 onChange={e => setPayment(p => ({ ...p, bankName: e.target.value }))}
-                placeholder="Or type bank name…"
-                className="mt-2 w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-              />
+                placeholder="Or type bank name manually…"
+                className="mt-2 w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
             <div>
@@ -180,8 +153,7 @@ export default function AdvertSettings() {
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Account Number *</label>
               <input value={payment.accountNumber}
                 onChange={e => setPayment(p => ({ ...p, accountNumber: e.target.value }))}
-                placeholder="0123456789"
-                maxLength={10}
+                placeholder="0123456789" maxLength={10}
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
@@ -192,127 +164,182 @@ export default function AdvertSettings() {
                 placeholder="e.g. 058152052"
                 className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
+
+            <div>
+              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Additional Instructions</label>
+              <input value={payment.additionalInfo ?? ''}
+                onChange={e => setPayment(p => ({ ...p, additionalInfo: e.target.value }))}
+                placeholder="e.g. Use business name as payment reference"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+            </div>
           </div>
 
-          <div>
-            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Additional Instructions (optional)</label>
-            <textarea value={payment.additionalInfo ?? ''}
-              onChange={e => setPayment(p => ({ ...p, additionalInfo: e.target.value }))}
-              rows={2} placeholder="e.g. Use your business name as payment reference"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none" />
-          </div>
-
-          {/* Preview */}
+          {/* Live preview */}
           {payment.accountNumber && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-              <p className="text-xs font-black text-emerald-700 mb-3">Preview — what advertisers will see:</p>
-              <div className="grid sm:grid-cols-2 gap-2 text-sm">
-                <div><span className="text-emerald-600 text-xs font-semibold">Bank</span><br /><span className="font-bold text-gray-800">{payment.bankName || '—'}</span></div>
-                <div><span className="text-emerald-600 text-xs font-semibold">Account Name</span><br /><span className="font-bold text-gray-800">{payment.accountName || '—'}</span></div>
-                <div><span className="text-emerald-600 text-xs font-semibold">Account Number</span><br /><span className="font-black text-gray-900 text-lg tracking-wider">{payment.accountNumber || '—'}</span></div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mt-2">
+              <p className="text-xs font-black text-emerald-700 mb-3">👁 Preview — what advertisers see after approval:</p>
+              <div className="grid sm:grid-cols-3 gap-3 text-sm">
+                <div>
+                  <p className="text-emerald-600 text-xs font-semibold">Bank</p>
+                  <p className="font-bold text-gray-900">{payment.bankName || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-emerald-600 text-xs font-semibold">Account Name</p>
+                  <p className="font-bold text-gray-900">{payment.accountName || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-emerald-600 text-xs font-semibold">Account Number</p>
+                  <p className="font-black text-gray-900 text-xl tracking-widest">{payment.accountNumber}</p>
+                </div>
               </div>
               {payment.additionalInfo && (
-                <p className="mt-2 text-xs text-emerald-700">{payment.additionalInfo}</p>
+                <p className="mt-2 text-xs text-emerald-700 bg-emerald-100 rounded-xl px-3 py-2">{payment.additionalInfo}</p>
               )}
             </div>
           )}
 
-          <button
-            onClick={() => { setPaymentStatus('saving'); savePaymentMutation.mutate(); }}
-            disabled={!payment.bankName || !payment.accountName || !payment.accountNumber || savePaymentMutation.isPending}
+          <button onClick={() => savePayment.mutate()}
+            disabled={!payment.bankName || !payment.accountName || !payment.accountNumber || savePayment.isPending}
             className="bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity">
-            {savePaymentMutation.isPending ? 'Saving…' : '💾 Save Payment Details'}
+            {savePayment.isPending ? 'Saving…' : '💾 Save Payment Details'}
           </button>
         </div>
       </div>
 
       {/* ── Advertising Plans ── */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-            <span className="text-xl">📋</span>
-          </div>
-          <div>
-            <h2 className="text-base font-black text-gray-900">Advertising Plans</h2>
-            <p className="text-xs text-gray-400">Set prices and features for each plan</p>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center flex-shrink-0">
+              <span className="text-xl">📋</span>
+            </div>
+            <div>
+              <h2 className="text-base font-black text-gray-900">Advertising Plans</h2>
+              <p className="text-xs text-gray-400">Set prices and features — changes are live immediately</p>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-4">
-          {plans.map(plan => (
-            <div key={plan.id} className="border border-gray-200 rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <span className="font-black text-gray-900">{plan.label}</span>
-                  <span className="text-lg font-black gradient-text">{formatNGN(plan.price)}</span>
-                </div>
-                <button
-                  onClick={() => setEditingPlan(editingPlan === plan.id ? null : plan.id)}
-                  className="text-xs font-bold text-[#6C63FF] bg-[#6C63FF]/10 hover:bg-[#6C63FF]/20 px-3 py-1.5 rounded-lg transition-colors">
-                  {editingPlan === plan.id ? 'Done' : 'Edit'}
-                </button>
-              </div>
-
-              {editingPlan === plan.id && (
-                <div className="space-y-3 mt-3 pt-3 border-t border-gray-100">
-                  {/* Price */}
-                  <div>
-                    <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Price (₦)</label>
-                    <input
-                      type="number"
-                      value={plan.price}
-                      onChange={e => updatePlanPrice(plan.id, Number(e.target.value))}
-                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-                    />
+        {plans.length === 0 ? (
+          <div className="text-center py-8 text-gray-400 animate-pulse">Loading plans…</div>
+        ) : (
+          <div className="space-y-4">
+            {plans.map(plan => (
+              <div key={plan.id} className={`border-2 rounded-2xl p-5 transition-all ${
+                editingPlan === plan.id ? 'border-[#6C63FF] bg-[#6C63FF]/3' : 'border-gray-200'
+              }`}>
+                {/* Plan header */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="font-black text-gray-900 text-lg">{plan.label}</span>
+                    <span className="font-black gradient-text text-xl">{formatNGN(plan.price)}</span>
+                    {plan.popular && (
+                      <span className="text-xs font-black bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white px-2.5 py-1 rounded-full">
+                        Most Popular
+                      </span>
+                    )}
                   </div>
+                  <button onClick={() => setEditingPlan(editingPlan === plan.id ? null : plan.id)}
+                    className={`text-xs font-bold px-4 py-2 rounded-xl transition-colors ${
+                      editingPlan === plan.id
+                        ? 'bg-[#6C63FF] text-white'
+                        : 'bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/20'
+                    }`}>
+                    {editingPlan === plan.id ? '✓ Done' : 'Edit'}
+                  </button>
+                </div>
 
-                  {/* Features */}
-                  <div>
-                    <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">Features</label>
-                    <div className="space-y-2">
-                      {plan.features.map((f, i) => (
-                        <div key={i} className="flex gap-2">
-                          <input value={f}
-                            onChange={e => updatePlanFeature(plan.id, i, e.target.value)}
-                            className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
-                            placeholder="Feature description" />
-                          <button onClick={() => removeFeature(plan.id, i)}
-                            className="text-red-400 hover:text-red-600 font-bold px-2 transition-colors">✕</button>
-                        </div>
-                      ))}
-                      <button onClick={() => addFeature(plan.id)}
-                        className="text-xs font-bold text-[#6C63FF] hover:underline">
-                        + Add feature
-                      </button>
+                {/* Features preview */}
+                {editingPlan !== plan.id && (
+                  <ul className="space-y-1">
+                    {plan.features.map((f, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
+                        <span className="text-emerald-500 font-black">✓</span> {f}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {/* Edit form */}
+                {editingPlan === plan.id && (
+                  <div className="space-y-4 mt-4 pt-4 border-t border-gray-100">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      {/* Price */}
+                      <div>
+                        <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
+                          Price (₦) *
+                        </label>
+                        <input type="number" value={plan.price} min={0}
+                          onChange={e => updatePrice(plan.id, Number(e.target.value))}
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                        <p className="text-xs text-gray-400 mt-1">{formatNGN(plan.price || 0)}</p>
+                      </div>
+
+                      {/* Popular toggle */}
+                      <div>
+                        <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
+                          Mark as Popular
+                        </label>
+                        <label className="flex items-center gap-3 mt-2 cursor-pointer">
+                          <div
+                            onClick={() => updatePopular(plan.id, !plan.popular)}
+                            className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${
+                              plan.popular ? 'bg-[#6C63FF]' : 'bg-gray-300'
+                            }`}>
+                            <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
+                              plan.popular ? 'translate-x-6' : 'translate-x-0.5'
+                            }`} />
+                          </div>
+                          <span className="text-sm font-semibold text-gray-700">
+                            {plan.popular ? 'Yes — shows "Most Popular" badge' : 'No'}
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Features */}
+                    <div>
+                      <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">
+                        Plan Features
+                      </label>
+                      <div className="space-y-2">
+                        {plan.features.map((f, i) => (
+                          <div key={i} className="flex gap-2">
+                            <span className="text-emerald-500 font-black mt-2.5 flex-shrink-0">✓</span>
+                            <input value={f}
+                              onChange={e => updateFeature(plan.id, i, e.target.value)}
+                              placeholder="Feature description"
+                              className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                            <button onClick={() => removeFeature(plan.id, i)}
+                              className="text-red-400 hover:text-red-600 font-bold px-2 transition-colors text-lg flex-shrink-0">
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                        <button onClick={() => addFeature(plan.id)}
+                          className="text-xs font-bold text-[#6C63FF] hover:text-[#FF4D6D] transition-colors flex items-center gap-1 mt-1">
+                          + Add feature
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            ))}
 
-              {/* Features preview */}
-              {editingPlan !== plan.id && (
-                <ul className="space-y-1">
-                  {plan.features.map((f, i) => (
-                    <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
-                      <span className="text-emerald-500 font-bold">✓</span> {f}
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="flex gap-3 pt-2">
+              <button onClick={() => savePlans.mutate()}
+                disabled={savePlans.isPending}
+                className="bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity">
+                {savePlans.isPending ? 'Saving…' : '💾 Save All Plans'}
+              </button>
+              <button onClick={() => setEditingPlan(null)}
+                className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2.5 rounded-xl transition-colors">
+                Close All
+              </button>
             </div>
-          ))}
-
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <p className="text-xs text-amber-700 font-semibold">
-              ⚠️ Price changes here are saved to the server. The advertise page will reflect updated prices after the next deployment.
-            </p>
           </div>
-
-          <button onClick={savePlans}
-            className="bg-gray-900 text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:bg-gray-800 transition-colors">
-            💾 Save Plan Changes
-          </button>
-        </div>
+        )}
       </div>
     </div>
   );

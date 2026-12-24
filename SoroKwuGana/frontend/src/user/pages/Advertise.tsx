@@ -1,24 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { submitAdvert } from '../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { submitAdvert, api } from '../lib/api';
 import PageMeta from '../../components/PageMeta';
 
-const PLANS = [
-  {
-    id: '1month', label: '1 Month', price: 15000,
-    features: ['1 banner ad', 'Standard placement', 'Basic analytics report'],
-    popular: false,
-  },
-  {
-    id: '6months', label: '6 Months', price: 75000,
-    features: ['2 banner ads', 'Premium placement', 'Full analytics', '10% discount'],
-    popular: true,
-  },
-  {
-    id: '1year', label: '1 Year', price: 120000,
-    features: ['3 banner ads', 'Top placement + sponsored posts', 'Full analytics', '33% discount'],
-    popular: false,
-  },
+interface Plan {
+  id: string;
+  label: string;
+  price: number;
+  popular: boolean;
+  features: string[];
+}
+
+const DEFAULT_PLANS: Plan[] = [
+  { id: '1month',  label: '1 Month',  price: 15000,  popular: false, features: ['1 banner ad', 'Standard placement', 'Basic analytics report'] },
+  { id: '6months', label: '6 Months', price: 75000,  popular: true,  features: ['2 banner ads', 'Premium placement', 'Full analytics', '10% discount'] },
+  { id: '1year',   label: '1 Year',   price: 120000, popular: false, features: ['3 banner ads', 'Top placement + sponsored posts', 'Full analytics', '33% discount'] },
 ];
 
 function formatNGN(n: number) { return `₦${n.toLocaleString('en-NG')}`; }
@@ -26,6 +23,13 @@ function formatNGN(n: number) { return `₦${n.toLocaleString('en-NG')}`; }
 export default function Advertise() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [plan, setPlan] = useState('');
+
+  // Load plans from API — falls back to defaults if API not available
+  const { data: planData } = useQuery({
+    queryKey: ['plan-settings'],
+    queryFn: () => api.get('/adverts/plan-settings').then(r => r.data),
+  });
+  const PLANS: Plan[] = planData?.plans?.length ? planData.plans : DEFAULT_PLANS;
   const [form, setForm] = useState({
     businessName: '', contactName: '', email: '', phone: '',
     adTitle: '', adDescription: '', adImageUrl: '', adLinkUrl: '',

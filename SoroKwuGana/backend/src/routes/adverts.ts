@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Advert, PLAN_PRICES, PLAN_DURATIONS_DAYS, type AdvertPlan } from '../models/Advert.js';
 import { AdvertMessage } from '../models/AdvertMessage.js';
 import { PaymentSettings } from '../models/PaymentSettings.js';
+import { PlanSettings, DEFAULT_PLANS } from '../models/PlanSettings.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -23,6 +24,30 @@ router.put('/payment-settings', authenticate, requireRole('SUPER_ADMIN'), async 
   try {
     const data = z.object({ bankName: z.string().min(2), accountName: z.string().min(2), accountNumber: z.string().min(6), bankCode: z.string().optional(), additionalInfo: z.string().optional() }).parse(req.body);
     res.json(await PaymentSettings.findOneAndUpdate({}, data, { upsert: true, new: true }));
+  } catch (err) { next(err); }
+});
+
+// ── GET /api/adverts/plan-settings — public ───────────────────────────────────
+router.get('/plan-settings', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const settings = await PlanSettings.findOne().lean();
+    res.json({ plans: settings?.plans?.length ? settings.plans : DEFAULT_PLANS });
+  } catch (err) { next(err); }
+});
+
+// ── PUT /api/adverts/plan-settings — ADMIN/SUPER_ADMIN ────────────────────────
+router.put('/plan-settings', authenticate, requireRole('ADMIN', 'SUPER_ADMIN'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const PlanSchema = z.object({
+      id:       z.string(),
+      label:    z.string().min(1),
+      price:    z.number().min(0),
+      popular:  z.boolean().optional().default(false),
+      features: z.array(z.string()),
+    });
+    const { plans } = z.object({ plans: z.array(PlanSchema) }).parse(req.body);
+    const updated = await PlanSettings.findOneAndUpdate({}, { plans }, { upsert: true, new: true });
+    res.json({ plans: updated.plans });
   } catch (err) { next(err); }
 });
 
