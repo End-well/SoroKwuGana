@@ -120,41 +120,32 @@ export default function Home() {
         address: { '@type': 'PostalAddress', addressCountry: 'NG' },
       })}} />
 
-      {/* ── Hero Banner ── */}
-      <div className="bg-gradient-to-br from-[#1a1040] via-[#2d1b69] to-[#1a1040] px-4 pt-8 pb-10 text-center relative overflow-hidden">
-        {/* Decorative blobs */}
-        <div className="absolute -top-10 -left-10 w-40 h-40 rounded-full bg-[#F9C87A]/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-[#E8566A]/10 blur-3xl pointer-events-none" />
+      {/* ── Hero Banner — mobile first, before all content ── */}
+      <div className="bg-gradient-to-br from-[#1a1040] via-[#2d1b69] to-[#1a1040] px-4 py-6 text-center relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20"
+          style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #F9C87A 0%, transparent 50%), radial-gradient(circle at 80% 50%, #E8566A 0%, transparent 50%)' }} />
 
-        <div className="relative">
-          {/* Logo */}
-          <div className="flex justify-center mb-3">
-            <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-14 h-14 drop-shadow-xl" />
+        <div className="relative flex flex-col items-center gap-2">
+          {/* Logo + name inline */}
+          <div className="flex items-center gap-2.5">
+            <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-10 h-10" />
+            <span className="font-black text-xl text-white tracking-widest"
+              style={{ fontFamily: "'Arial Black', Arial, sans-serif" }}>
+              SORO<span style={{ color: '#F9C87A' }}>KWU</span><span style={{ color: '#E8566A' }}>GANA</span>
+            </span>
           </div>
 
-          {/* Brand name */}
-          <h1 className="font-black text-2xl sm:text-3xl text-white mb-2 tracking-wide"
-            style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '2px' }}>
-            SORO<span style={{ color: '#F9C87A' }}>KWU</span><span style={{ color: '#E8566A' }}>GANA</span>
-          </h1>
-
           {/* Tagline */}
-          <p className="text-white/60 text-sm sm:text-base max-w-xs mx-auto leading-relaxed">
-            Entertainment &amp; lifestyle news — everything Nigerian, all in one place.
+          <p className="text-white/70 text-sm max-w-[280px] leading-relaxed">
+            Entertainment &amp; lifestyle news — everything Nigerian, one place.
           </p>
 
-          {/* Stats pills */}
-          <div className="flex items-center justify-center gap-3 mt-5 flex-wrap">
-            {[
-              { emoji: '🎬', label: 'Entertainment' },
-              { emoji: '⭐', label: 'Celebrity' },
-              { emoji: '🎵', label: 'Music' },
-              { emoji: '👗', label: 'Lifestyle' },
-            ].map(item => (
-              <span key={item.label}
-                className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 text-white/80 text-xs font-semibold px-3 py-1.5 rounded-full">
-                <span>{item.emoji}</span>
-                <span>{item.label}</span>
+          {/* Category pills */}
+          <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
+            {['🎬 Movies', '⭐ Celebrity', '🎵 Music', '👗 Fashion', '💄 Beauty'].map(item => (
+              <span key={item}
+                className="text-[11px] font-semibold bg-white/10 text-white/80 px-2.5 py-1 rounded-full border border-white/10">
+                {item}
               </span>
             ))}
           </div>
