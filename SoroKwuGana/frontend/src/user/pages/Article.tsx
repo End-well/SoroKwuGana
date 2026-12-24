@@ -104,6 +104,38 @@ export default function Article() {
           type="article"
         />
 
+        {/* Article Schema — Google rich results */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'NewsArticle',
+              headline: post.title,
+              description: post.excerpt ?? '',
+              image: post.coverImage ? [post.coverImage] : [],
+              datePublished: post.createdAt,
+              dateModified: post.updatedAt ?? post.createdAt,
+              author: {
+                '@type': 'Person',
+                name: post.author?.name ?? 'SoroKwuGana',
+              },
+              publisher: {
+                '@type': 'Organization',
+                name: 'SoroKwuGana',
+                logo: {
+                  '@type': 'ImageObject',
+                  url: 'https://sorokwugana.com.ng/logo-icon.svg',
+                },
+              },
+              mainEntityOfPage: {
+                '@type': 'WebPage',
+                '@id': `https://sorokwugana.com.ng/article/${post.slug}`,
+              },
+            }),
+          }}
+        />
+
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6 flex-wrap">
           <Link to="/" className="hover:text-[#6C63FF] transition-colors">Home</Link>

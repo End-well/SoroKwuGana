@@ -105,6 +105,21 @@ export default function Home() {
     <div className="bg-white dark:bg-gray-950 min-h-screen">
       <PageMeta />
 
+      {/* Organization schema for Google */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'NewsMediaOrganization',
+        name: 'SoroKwuGana',
+        url: 'https://sorokwugana.com.ng',
+        logo: 'https://sorokwugana.com.ng/logo-icon.svg',
+        description: "Nigeria's freshest voice for entertainment, celebrity news, Nollywood, Afrobeats, fashion, beauty, and lifestyle.",
+        sameAs: [
+          'https://x.com/SoroKwuGan1l',
+          'https://instagram.com/sorokwugana',
+        ],
+        address: { '@type': 'PostalAddress', addressCountry: 'NG' },
+      })}} />
+
       {/* ── Hero Section ── */}
       <section className="max-w-screen-xl mx-auto px-4 pt-6 pb-10">
         {latestLoading ? (
