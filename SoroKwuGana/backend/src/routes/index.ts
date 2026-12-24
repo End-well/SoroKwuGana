@@ -10,6 +10,7 @@ import newsletterRouter from './newsletter.js';
 import advertsRouter    from './adverts.js';
 import rssRouter        from './rss.js';
 import contactRouter    from './contact.js';
+import sitemapRouter    from './sitemap.js';
 
 const router = Router();
 
@@ -23,8 +24,9 @@ router.use('/upload',     uploadRouter);
 router.use('/newsletter', newsletterRouter);
 router.use('/adverts',    advertsRouter);
 router.use('/contact',    contactRouter);
+router.use('/sitemap',    sitemapRouter);
 
-// RSS feed — Zapier/IFTTT/Buffer subscribe to this
+// RSS feed
 router.use('/rss',        rssRouter);
 
 // Health check

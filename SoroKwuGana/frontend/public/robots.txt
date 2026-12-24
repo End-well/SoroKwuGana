@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+# Block admin from indexing
+Disallow: /admin/
+Disallow: /admin
+
+# Sitemaps
+Sitemap: https://sorokwugana.com.ng/sitemap.xml
+
+# Crawl delay
+Crawl-delay: 1
