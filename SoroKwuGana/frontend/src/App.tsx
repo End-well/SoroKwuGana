@@ -19,6 +19,7 @@ import Beauty from './user/pages/categories/Beauty';
 import Health from './user/pages/categories/Health';
 import Travel from './user/pages/categories/Travel';
 import Food from './user/pages/categories/Food';
+import DynamicCategory from './user/pages/categories/DynamicCategory';
 
 // ── Admin layout & pages ──────────────────────────────────────────────────────
 import { AuthProvider } from './admin/context/AuthContext';
@@ -78,6 +79,10 @@ export default function App() {
           <Route path="/lifestyle/health"        element={<Health />} />
           <Route path="/lifestyle/travel"        element={<Travel />} />
           <Route path="/lifestyle/food"          element={<Food />} />
+          {/* Dynamic category routes — handles any new category admin creates */}
+          <Route path="/entertainment/:slug"     element={<DynamicCategory parent="entertainment" />} />
+          <Route path="/lifestyle/:slug"         element={<DynamicCategory parent="lifestyle" />} />
+          <Route path="/:parent/:slug"           element={<DynamicCategory />} />
           <Route path="*"                        element={<NotFound />} />
         </Route>
 
