@@ -7,7 +7,11 @@ function slugify(t: string) {
   return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
-const ICONS = ['🎬', '📺', '🎵', '⭐', '👗', '💄', '💪', '✈️', '🍲', '📰', '🎭', '🏆'];
+const ICONS = [
+  '🎬', '📺', '🎵', '⭐', '👗', '💄', '💪', '✈️', '🍲', '📰',
+  '🎭', '🏆', '🎮', '🏀', '⚽', '🏛️', '💼', '🎓', '🌍', '💡',
+  '🎨', '📸', '🎤', '🎸', '🛍️', '🏠', '💰', '🌟', '🔥', '💬',
+];
 
 export default function Categories() {
   const qc = useQueryClient();
@@ -24,10 +28,11 @@ export default function Categories() {
   const saveMutation = useMutation({
     mutationFn: (payload: Partial<Category>) =>
       editing
-        ? api.put(`/categories/${editing._id}`, payload).then(r => r.data)
+        ? api.patch(`/categories/${editing._id}`, payload).then(r => r.data)  // PATCH not PUT
         : api.post('/categories', payload).then(r => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      qc.invalidateQueries({ queryKey: ['nav-categories'] });
       setShowForm(false); setEditing(null);
       setForm({ name: '', slug: '', parent: '', icon: '', description: '' });
     },
@@ -89,13 +94,16 @@ export default function Categories() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Parent</label>
+                <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Parent Group</label>
                 <select name="parent" value={form.parent} onChange={handleChange}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
                   <option value="">None (top-level)</option>
                   <option value="entertainment">Entertainment</option>
                   <option value="lifestyle">Lifestyle</option>
                 </select>
+                <input name="parent" value={form.parent} onChange={handleChange}
+                  placeholder="Or type custom group name…"
+                  className="mt-2 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
               </div>
               <div>
                 <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Icon</label>

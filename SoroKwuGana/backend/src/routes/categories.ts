@@ -5,7 +5,13 @@ import { Post } from '../models/Post.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 
 const router = Router();
-const CategorySchema = z.object({ name: z.string().min(2), slug: z.string().min(2).regex(/^[a-z0-9-]+$/), description: z.string().optional(), parent: z.string().optional() });
+const CategorySchema = z.object({
+  name: z.string().min(2),
+  slug: z.string().min(2).regex(/^[a-z0-9-]+$/),
+  description: z.string().optional(),
+  parent: z.string().optional(),
+  icon: z.string().optional(),   // emoji icon e.g. '🎬'
+});
 
 router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
   try {
