@@ -120,6 +120,47 @@ export default function Home() {
         address: { '@type': 'PostalAddress', addressCountry: 'NG' },
       })}} />
 
+      {/* ── Hero Banner ── */}
+      <div className="bg-gradient-to-br from-[#1a1040] via-[#2d1b69] to-[#1a1040] px-4 pt-8 pb-10 text-center relative overflow-hidden">
+        {/* Decorative blobs */}
+        <div className="absolute -top-10 -left-10 w-40 h-40 rounded-full bg-[#F9C87A]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-[#E8566A]/10 blur-3xl pointer-events-none" />
+
+        <div className="relative">
+          {/* Logo */}
+          <div className="flex justify-center mb-3">
+            <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-14 h-14 drop-shadow-xl" />
+          </div>
+
+          {/* Brand name */}
+          <h1 className="font-black text-2xl sm:text-3xl text-white mb-2 tracking-wide"
+            style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '2px' }}>
+            SORO<span style={{ color: '#F9C87A' }}>KWU</span><span style={{ color: '#E8566A' }}>GANA</span>
+          </h1>
+
+          {/* Tagline */}
+          <p className="text-white/60 text-sm sm:text-base max-w-xs mx-auto leading-relaxed">
+            Entertainment &amp; lifestyle news — everything Nigerian, all in one place.
+          </p>
+
+          {/* Stats pills */}
+          <div className="flex items-center justify-center gap-3 mt-5 flex-wrap">
+            {[
+              { emoji: '🎬', label: 'Entertainment' },
+              { emoji: '⭐', label: 'Celebrity' },
+              { emoji: '🎵', label: 'Music' },
+              { emoji: '👗', label: 'Lifestyle' },
+            ].map(item => (
+              <span key={item.label}
+                className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 text-white/80 text-xs font-semibold px-3 py-1.5 rounded-full">
+                <span>{item.emoji}</span>
+                <span>{item.label}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* ── Hero Section ── */}
       <section className="max-w-screen-xl mx-auto px-4 pt-6 pb-10">
         {latestLoading ? (
