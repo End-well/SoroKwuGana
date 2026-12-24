@@ -22,39 +22,42 @@ const CATEGORIES = [
 function FeaturedHero({ post }: { post: Post }) {
   const cat = post.category as { name: string; slug: string; parent?: string } | undefined;
   return (
-    <Link to={`/article/${post.slug}`} className="group relative block overflow-hidden rounded-3xl bg-gray-900">
-      <div className="aspect-[21/9] sm:aspect-[21/9] md:aspect-[21/8]">
+    <Link to={`/article/${post.slug}`} className="group relative block overflow-hidden rounded-2xl bg-gray-900 w-full">
+      {/* Responsive height — taller on mobile, cinematic on desktop */}
+      <div className="relative w-full" style={{ height: 'clamp(280px, 56vw, 500px)' }}>
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title}
-            className="w-full h-full object-cover opacity-80 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700" />
+            className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+            loading="eager" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#1a1040] to-[#2d1b69]" />
         )}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-      <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
+      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/10" />
+      <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-8">
         {cat && (
-          <span className="inline-flex self-start items-center gap-1.5 bg-[#FF4D6D] text-white text-xs font-black px-3 py-1.5 rounded-full mb-4 uppercase tracking-wide shadow-lg">
+          <span className="inline-flex self-start items-center bg-[#FF4D6D] text-white text-[10px] font-black px-2.5 py-1 rounded-full mb-2.5 uppercase tracking-widest shadow-lg">
             {cat.name}
           </span>
         )}
-        <h1 className="font-display font-black text-2xl sm:text-4xl md:text-5xl text-white leading-tight mb-3 group-hover:text-purple-200 transition-colors max-w-4xl">
+        <h2 className="font-black text-white leading-tight mb-2"
+          style={{ fontSize: 'clamp(18px, 4.5vw, 36px)', lineHeight: 1.2 }}>
           {post.title}
-        </h1>
+        </h2>
         {post.excerpt && (
-          <p className="text-sm sm:text-base text-white/70 max-w-2xl line-clamp-2 mb-4 hidden sm:block">
+          <p className="hidden sm:block text-white/70 text-sm line-clamp-2 max-w-2xl mb-3">
             {post.excerpt}
           </p>
         )}
-        <div className="flex items-center gap-4 text-xs text-white/50">
+        <div className="flex items-center gap-3 text-xs text-white/50">
           {post.author && <span className="font-semibold text-white/70">{post.author.name}</span>}
-          <span>{new Date(post.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</span>
+          <span>{new Date(post.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
           {post.views != null && <span>{post.views.toLocaleString()} views</span>}
         </div>
       </div>
       {/* Read more pill */}
-      <div className="absolute top-6 right-6 bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-bold px-4 py-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
-        Read Story →
+      <div className="absolute top-3 right-3 bg-white/20 backdrop-blur-sm border border-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300">
+        Read →
       </div>
     </Link>
   );
