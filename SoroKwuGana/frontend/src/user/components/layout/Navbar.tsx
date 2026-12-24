@@ -1,34 +1,53 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, NavLink as RNavLink, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '../../context/ThemeContext';
+import { getCategories } from '../../lib/api';
 import SearchModal from '../ui/SearchModal';
 
-const ENT_LINKS = [
-  { label: 'Movies',   href: '/entertainment/movies',    emoji: '🎬' },
-  { label: 'TV Shows', href: '/entertainment/tv-shows',  emoji: '📺' },
-  { label: 'Music',    href: '/entertainment/music',     emoji: '🎵' },
-  { label: 'Celebrity',href: '/entertainment/celebrity', emoji: '⭐' },
-];
+// ── Types ─────────────────────────────────────────────────────────────────────
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  parent?: string;
+  icon?: string;
+}
 
-const LIFE_LINKS = [
-  { label: 'Fashion', href: '/lifestyle/fashion', emoji: '👗' },
-  { label: 'Beauty',  href: '/lifestyle/beauty',  emoji: '💄' },
-  { label: 'Health',  href: '/lifestyle/health',  emoji: '💪' },
-  { label: 'Travel',  href: '/lifestyle/travel',  emoji: '✈️' },
-  { label: 'Food',    href: '/lifestyle/food',    emoji: '🍲' },
-];
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function getCategoryHref(cat: Category): string {
+  if (cat.parent === 'entertainment') return `/entertainment/${cat.slug}`;
+  if (cat.parent === 'lifestyle') return `/lifestyle/${cat.slug}`;
+  // top-level or unknown parent — use slug directly
+  return `/${cat.slug}`;
+}
 
-function DesktopDropdown({ label, links, open, onEnter, onLeave }: {
+function getCategoryEmoji(cat: Category): string {
+  if (cat.icon) return cat.icon;
+  // fallback by slug
+  const map: Record<string, string> = {
+    movies: '🎬', 'tv-shows': '📺', music: '🎵', celebrity: '⭐',
+    fashion: '👗', beauty: '💄', health: '💪', travel: '✈️', food: '🍲',
+    reviews: '⭐', news: '📰', sport: '⚽', politics: '🏛️',
+  };
+  return map[cat.slug] ?? '📌';
+}
+
+// ── Desktop dropdown ──────────────────────────────────────────────────────────
+function DesktopDropdown({ label, categories, open, onEnter, onLeave }: {
   label: string;
-  links: typeof ENT_LINKS;
+  categories: Category[];
   open: boolean;
   onEnter: () => void;
   onLeave: () => void;
 }) {
+  if (categories.length === 0) return null;
   return (
     <div className="relative" onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <button className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
-        open ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800/50'
+        open
+          ? 'text-[#6C63FF] bg-[#6C63FF]/8'
+          : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800/50'
       }`}>
         {label}
         <svg className={`w-3 h-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -37,14 +56,17 @@ function DesktopDropdown({ label, links, open, onEnter, onLeave }: {
         </svg>
       </button>
 
-      <div className={`absolute top-full left-0 mt-1.5 w-48 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-xl py-2 z-50 transition-all duration-150 ${
-        open ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-1'
-      }`}>
-        {links.map(l => (
-          <Link key={l.href} to={l.href}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-[#6C63FF] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-            <span className="text-base">{l.emoji}</span>
-            {l.label}
+      <div className={`absolute top-full left-0 mt-1.5 min-w-[180px] bg-white dark:bg-gray-900
+        border border-gray-100 dark:border-gray-700 rounded-2xl shadow-xl py-2 z-50
+        transition-all duration-150 ${
+          open ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-1'
+        }`}>
+        {categories.map(cat => (
+          <Link key={cat._id} to={getCategoryHref(cat)}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300
+              hover:text-[#6C63FF] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+            <span className="text-base w-5 text-center">{getCategoryEmoji(cat)}</span>
+            {cat.name}
           </Link>
         ))}
       </div>
@@ -52,16 +74,18 @@ function DesktopDropdown({ label, links, open, onEnter, onLeave }: {
   );
 }
 
+// ── Main Navbar ───────────────────────────────────────────────────────────────
 export default function Navbar() {
   const { theme, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const location = useLocation();
 
   // Close menu on route change
-  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  useEffect(() => { setMenuOpen(false); setExpandedGroup(null); }, [location.pathname]);
 
   // Scroll shadow
   useEffect(() => {
@@ -70,18 +94,50 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', fn);
   }, []);
 
-  // Lock body scroll when menu open
+  // Lock body scroll when drawer open
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [menuOpen]);
+
+  // ── Fetch categories from API ───────────────────────────────────────────────
+  const { data: catData } = useQuery({
+    queryKey: ['nav-categories'],
+    queryFn: () => getCategories(),
+    staleTime: 1000 * 60 * 10, // cache 10 minutes
+  });
+
+  const allCats: Category[] = Array.isArray(catData) ? catData : (catData?.categories ?? []);
+
+  // Group by parent
+  const entCats  = allCats.filter(c => c.parent === 'entertainment');
+  const lifeCats = allCats.filter(c => c.parent === 'lifestyle');
+  // Any category not under entertainment or lifestyle
+  const otherCats = allCats.filter(c => c.parent && c.parent !== 'entertainment' && c.parent !== 'lifestyle');
+  // Top-level categories (no parent)
+  const topCats = allCats.filter(c => !c.parent || c.parent === '');
+
+  // Build dynamic groups for desktop
+  const desktopGroups = [
+    ...(entCats.length > 0  ? [{ key: 'ent',  label: 'Entertainment', cats: entCats  }] : []),
+    ...(lifeCats.length > 0 ? [{ key: 'life', label: 'Lifestyle',      cats: lifeCats }] : []),
+    // Extra groups from top-level categories
+    ...otherCats.reduce((acc, cat) => {
+      const existing = acc.find(g => g.key === cat.parent);
+      if (existing) { existing.cats.push(cat); }
+      else { acc.push({ key: cat.parent ?? cat.slug, label: cat.parent ?? cat.name, cats: [cat] }); }
+      return acc;
+    }, [] as { key: string; label: string; cats: Category[] }[]),
+  ];
 
   return (
     <>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       <header className={`sticky top-0 z-50 transition-all duration-300 ${
-        scrolled ? 'bg-white/95 dark:bg-gray-950/95 backdrop-blur-md shadow-lg shadow-black/5' : 'bg-white dark:bg-gray-950'
+        scrolled
+          ? 'bg-white/95 dark:bg-gray-950/95 backdrop-blur-md shadow-lg shadow-black/5'
+          : 'bg-white dark:bg-gray-950'
       } border-b border-gray-100 dark:border-gray-900`}>
 
         <div className="max-w-screen-xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
@@ -106,37 +162,44 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop nav — dynamic from API */}
+          <nav className="hidden lg:flex items-center gap-1 flex-1 justify-center">
             <RNavLink to="/" end className={({ isActive }) =>
-              `px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${isActive ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800/50'}`
-            }>Home</RNavLink>
+              `px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
+                isActive ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50'
+              }`}>Home</RNavLink>
 
-            <DesktopDropdown label="Entertainment" links={ENT_LINKS}
-              open={openDropdown === 'ent'}
-              onEnter={() => setOpenDropdown('ent')}
-              onLeave={() => setOpenDropdown(null)} />
-
-            <DesktopDropdown label="Lifestyle" links={LIFE_LINKS}
-              open={openDropdown === 'life'}
-              onEnter={() => setOpenDropdown('life')}
-              onLeave={() => setOpenDropdown(null)} />
-
-            {[
-              { label: '🔥 Trending', href: '/trending' },
-              { label: '⭐ Reviews', href: '/reviews' },
-            ].map(l => (
-              <RNavLink key={l.href} to={l.href}
-                className={({ isActive }) =>
-                  `px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${isActive ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800/50'}`
-                }>{l.label}</RNavLink>
+            {desktopGroups.map(group => (
+              <DesktopDropdown key={group.key}
+                label={group.label}
+                categories={group.cats}
+                open={openDropdown === group.key}
+                onEnter={() => setOpenDropdown(group.key)}
+                onLeave={() => setOpenDropdown(null)} />
             ))}
+
+            {/* Top-level categories as direct links */}
+            {topCats.map(cat => (
+              <RNavLink key={cat._id} to={getCategoryHref(cat)}
+                className={({ isActive }) =>
+                  `px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
+                    isActive ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50'
+                  }`}>
+                {getCategoryEmoji(cat)} {cat.name}
+              </RNavLink>
+            ))}
+
+            <RNavLink to="/trending"
+              className={({ isActive }) =>
+                `px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
+                  isActive ? 'text-[#6C63FF] bg-[#6C63FF]/8' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50'
+                }`}>🔥 Trending</RNavLink>
           </nav>
 
           {/* Right actions */}
           <div className="flex items-center gap-1">
             <button onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-xl text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
+              className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
               aria-label="Search">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -144,7 +207,7 @@ export default function Navbar() {
             </button>
 
             <button onClick={toggle}
-              className="p-2 rounded-xl text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
+              className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
               aria-label="Toggle theme">
               {theme === 'dark' ? (
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -180,23 +243,23 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* ── Mobile Menu — Full screen overlay ─────────────────────────────── */}
+      {/* ── Mobile Drawer ─────────────────────────────────────────────────── */}
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${
           menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setMenuOpen(false)}
       />
 
-      {/* Drawer */}
+      {/* Drawer panel */}
       <div className={`fixed top-0 right-0 bottom-0 z-50 w-[85vw] max-w-sm lg:hidden
-        bg-[#0d0920] flex flex-col
+        bg-[#0d0920] flex flex-col shadow-2xl
         transition-transform duration-300 ease-in-out
         ${menuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
 
-        {/* Drawer header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <img src="/logo-icon.svg" alt="SoroKwuGana" className="w-8 h-8" />
             <span className="font-black text-white text-sm tracking-widest"
@@ -212,8 +275,8 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto py-4 px-5 space-y-1">
+        {/* Scrollable nav content */}
+        <div className="flex-1 overflow-y-auto py-3 px-4 space-y-1">
 
           {/* Home */}
           <Link to="/" onClick={() => setMenuOpen(false)}
@@ -221,40 +284,60 @@ export default function Navbar() {
             <span className="text-lg">🏠</span> Home
           </Link>
 
-          {/* Entertainment section */}
-          <div className="pt-3 pb-1">
-            <p className="text-[10px] font-black text-white/30 uppercase tracking-widest px-4 mb-2">
-              Entertainment
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {ENT_LINKS.map(l => (
-                <Link key={l.href} to={l.href} onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 bg-white/8 hover:bg-[#6C63FF]/30 border border-white/10 rounded-xl px-3 py-3 transition-all group">
-                  <span className="text-xl">{l.emoji}</span>
-                  <span className="text-sm font-semibold text-white/80 group-hover:text-white">{l.label}</span>
+          {/* Dynamic category groups */}
+          {desktopGroups.map(group => (
+            <div key={group.key} className="pt-2">
+              {/* Group header — tap to expand/collapse */}
+              <button
+                onClick={() => setExpandedGroup(expandedGroup === group.key ? null : group.key)}
+                className="w-full flex items-center justify-between px-4 py-2 rounded-xl hover:bg-white/5 transition-colors">
+                <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+                  {group.label}
+                </span>
+                <svg
+                  className={`w-4 h-4 text-white/30 transition-transform duration-200 ${
+                    expandedGroup === group.key ? 'rotate-180' : ''
+                  }`}
+                  fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {/* Subcategories grid — shown when expanded */}
+              {(expandedGroup === group.key || expandedGroup === null) && (
+                <div className="grid grid-cols-2 gap-2 mt-1">
+                  {group.cats.map(cat => (
+                    <Link key={cat._id} to={getCategoryHref(cat)}
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 bg-white/8 hover:bg-white/15 border border-white/8 rounded-xl px-3 py-3 transition-all group">
+                      <span className="text-xl flex-shrink-0">{getCategoryEmoji(cat)}</span>
+                      <span className="text-sm font-semibold text-white/80 group-hover:text-white leading-tight">
+                        {cat.name}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+
+          {/* Top-level categories */}
+          {topCats.length > 0 && (
+            <div className="pt-2">
+              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest px-4 py-2">More</p>
+              {topCats.map(cat => (
+                <Link key={cat._id} to={getCategoryHref(cat)}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-white/80 font-semibold hover:bg-white/8 hover:text-white transition-colors">
+                  <span className="text-lg">{getCategoryEmoji(cat)}</span>
+                  {cat.name}
                 </Link>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Lifestyle section */}
-          <div className="pt-3 pb-1">
-            <p className="text-[10px] font-black text-white/30 uppercase tracking-widest px-4 mb-2">
-              Lifestyle
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {LIFE_LINKS.map(l => (
-                <Link key={l.href} to={l.href} onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 bg-white/8 hover:bg-[#FF4D6D]/30 border border-white/10 rounded-xl px-3 py-3 transition-all group">
-                  <span className="text-xl">{l.emoji}</span>
-                  <span className="text-sm font-semibold text-white/80 group-hover:text-white">{l.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Other links */}
-          <div className="pt-3 space-y-1">
+          {/* Fixed links */}
+          <div className="pt-2 border-t border-white/8 mt-2">
             {[
               { label: 'Trending',  href: '/trending',  emoji: '🔥' },
               { label: 'Reviews',   href: '/reviews',   emoji: '⭐' },
@@ -265,7 +348,7 @@ export default function Navbar() {
                 className="flex items-center gap-3 px-4 py-3 rounded-xl text-white/80 font-semibold hover:bg-white/8 hover:text-white transition-colors">
                 <span className="text-lg">{l.emoji}</span>
                 {l.label}
-                <svg className="w-4 h-4 ml-auto text-white/30" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <svg className="w-4 h-4 ml-auto text-white/20" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </Link>
@@ -274,15 +357,13 @@ export default function Navbar() {
         </div>
 
         {/* Bottom CTA */}
-        <div className="px-5 py-4 border-t border-white/10">
+        <div className="px-4 py-4 border-t border-white/10 flex-shrink-0">
           <Link to="/advertise" onClick={() => setMenuOpen(false)}
             className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl font-black text-white text-sm shadow-lg"
             style={{ background: 'linear-gradient(135deg, #6C63FF, #FF4D6D)' }}>
             📢 Advertise with Us
           </Link>
-          <p className="text-center text-white/30 text-xs mt-3">
-            sorokwugana.com.ng
-          </p>
+          <p className="text-center text-white/20 text-xs mt-2">sorokwugana.com.ng</p>
         </div>
       </div>
     </>
