@@ -137,14 +137,8 @@ export default function PostEditor() {
           : form.content;
       }
       if (form.postType === 'video' && form.videoUrl) {
-        const ytId = getYouTubeId(form.videoUrl);
-        const ttId = getTikTokId(form.videoUrl);
-        const embedHtml = ytId
-          ? `<div class="video-embed"><iframe src="https://www.youtube.com/embed/${ytId}" frameborder="0" allowfullscreen></iframe></div>`
-          : ttId
-          ? `<div class="tiktok-embed"><blockquote class="tiktok-embed" cite="${form.videoUrl}" data-video-id="${ttId}"><script async src="https://www.tiktok.com/embed.js"></script></blockquote></div>`
-          : `<div class="video-embed"><a href="${form.videoUrl}" target="_blank">${form.videoUrl}</a></div>`;
-        finalContent = embedHtml + (form.content ? `\n${form.content}` : '');
+        // Embed the URL directly in content — Article page extracts and renders it
+        finalContent = `${form.videoUrl}\n\n${form.content}`.trim();
       }
 
       const payload = {
@@ -240,14 +234,31 @@ export default function PostEditor() {
                 <input name="videoUrl" value={form.videoUrl} onChange={handleChange}
                   className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                   placeholder="https://youtube.com/watch?v=... or https://tiktok.com/@.../video/..." />
+                {/* YouTube preview */}
                 {ytPreviewId && (
-                  <div className="mt-3 rounded-xl overflow-hidden aspect-video">
+                  <div className="mt-3 rounded-xl overflow-hidden" style={{ aspectRatio: '16/9' }}>
                     <iframe
                       src={`https://www.youtube.com/embed/${ytPreviewId}`}
                       className="w-full h-full"
                       allowFullScreen
+                      title="YouTube preview"
                     />
                   </div>
+                )}
+                {/* TikTok preview */}
+                {getTikTokId(form.videoUrl) && (
+                  <div className="mt-3 flex justify-center">
+                    <iframe
+                      src={`https://www.tiktok.com/embed/v2/${getTikTokId(form.videoUrl)}`}
+                      className="w-full max-w-xs rounded-xl"
+                      style={{ height: '480px', border: 'none' }}
+                      allowFullScreen
+                      title="TikTok preview"
+                    />
+                  </div>
+                )}
+                {!ytPreviewId && !getTikTokId(form.videoUrl) && form.videoUrl && (
+                  <p className="text-xs text-amber-600 mt-2">⚠️ Paste a YouTube or TikTok URL to see a preview</p>
                 )}
               </div>
             )}

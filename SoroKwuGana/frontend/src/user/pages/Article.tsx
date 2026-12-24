@@ -8,6 +8,97 @@ import { formatDate } from '../lib/utils';
 import PageMeta from '../../components/PageMeta';
 import type { Post } from '../types';
 
+// ── Video helpers ─────────────────────────────────────────────────────────────
+function getYouTubeId(url: string): string | null {
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\s?#]+)/);
+  return m?.[1] ?? null;
+}
+
+function getTikTokId(url: string): string | null {
+  const m = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
+  return m?.[1] ?? null;
+}
+
+/** Extract video URLs from content HTML */
+function extractVideoUrls(html: string): string[] {
+  const urls: string[] = [];
+  // Match YouTube
+  const ytMatches = html.matchAll(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s"'<]+)/g);
+  for (const m of ytMatches) urls.push(m[0]);
+  // Match TikTok
+  const ttMatches = html.matchAll(/https?:\/\/(?:www\.)?tiktok\.com\/@[^/]+\/video\/\d+/g);
+  for (const m of ttMatches) urls.push(m[0]);
+  return [...new Set(urls)];
+}
+
+/** Remove raw video URLs from content so they don't show as plain text */
+function cleanContent(html: string): string {
+  return html
+    .replace(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[^\s"'<&]*/g, '')
+    .replace(/https?:\/\/(?:www\.)?tiktok\.com\/@[^/]+\/video\/\d+/g, '')
+    .replace(/<div class="video-embed">.*?<\/div>/gs, '')
+    .replace(/<div class="tiktok-embed">.*?<\/div>/gs, '');
+}
+
+/** Renders YouTube or TikTok embeds found in content */
+function VideoEmbed({ content }: { content: string }) {
+  const videoUrls = extractVideoUrls(content);
+  if (videoUrls.length === 0) return null;
+
+  return (
+    <div className="space-y-5 mb-8">
+      {videoUrls.map((url, i) => {
+        const ytId = getYouTubeId(url);
+        const ttId = getTikTokId(url);
+
+        if (ytId) {
+          return (
+            <div key={i} className="relative w-full rounded-2xl overflow-hidden bg-black shadow-xl"
+              style={{ aspectRatio: '16/9' }}>
+              <iframe
+                src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
+                className="absolute inset-0 w-full h-full"
+                allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                title="YouTube video"
+              />
+            </div>
+          );
+        }
+
+        if (ttId) {
+          return (
+            <div key={i} className="flex justify-center">
+              <div className="w-full max-w-sm rounded-2xl overflow-hidden border border-gray-200 shadow-lg">
+                <iframe
+                  src={`https://www.tiktok.com/embed/v2/${ttId}`}
+                  className="w-full"
+                  style={{ height: '580px', border: 'none' }}
+                  allowFullScreen
+                  allow="encrypted-media"
+                  title="TikTok video"
+                />
+              </div>
+            </div>
+          );
+        }
+
+        // Fallback — link
+        return (
+          <a key={i} href={url} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 hover:bg-gray-100 transition-colors">
+            <span className="text-2xl">▶️</span>
+            <div>
+              <p className="text-sm font-bold text-gray-900">Watch Video</p>
+              <p className="text-xs text-gray-400 truncate max-w-xs">{url}</p>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 interface Comment {
   _id: string;
   guestName?: string;
@@ -182,15 +273,18 @@ export default function Article() {
 
         {/* Cover image */}
         {post.coverImage && (
-          <div className="rounded-3xl overflow-hidden aspect-[16/9] mb-10">
+          <div className="rounded-2xl overflow-hidden mb-8" style={{ aspectRatio: '16/9' }}>
             <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover" />
           </div>
         )}
 
+        {/* Video embed — extracted from content or videoUrl field */}
+        <VideoEmbed content={post.content ?? ''} />
+
         {/* Content */}
         <article
           className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-black prose-headings:text-gray-900 prose-p:text-gray-700 prose-p:leading-relaxed prose-a:text-[#6C63FF] prose-img:rounded-2xl mb-12"
-          dangerouslySetInnerHTML={{ __html: post.content ?? '' }}
+          dangerouslySetInnerHTML={{ __html: cleanContent(post.content ?? '') }}
         />
 
         {/* Tags */}

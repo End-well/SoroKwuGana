@@ -46,7 +46,9 @@ router.put('/plan-settings', authenticate, requireRole('ADMIN', 'SUPER_ADMIN'), 
       features: z.array(z.string()),
     });
     const { plans } = z.object({ plans: z.array(PlanSchema) }).parse(req.body);
-    const updated = await PlanSettings.findOneAndUpdate({}, { plans }, { upsert: true, new: true });
+    // Filter out empty feature strings before saving
+    const cleanPlans = plans.map(p => ({ ...p, features: p.features.filter((f: string) => f.trim()) }));
+    const updated = await PlanSettings.findOneAndUpdate({}, { plans: cleanPlans }, { upsert: true, new: true });
     res.json({ plans: updated.plans });
   } catch (err) { next(err); }
 });

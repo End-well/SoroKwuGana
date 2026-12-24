@@ -79,7 +79,12 @@ export default function AdvertSettings() {
   });
 
   useEffect(() => {
-    if (planData?.plans?.length) setPlans(planData.plans);
+    if (planData?.plans?.length) {
+      setPlans(planData.plans.map((p: Plan) => ({
+        ...p,
+        features: Array.isArray(p.features) ? p.features.filter(Boolean) : [],
+      })));
+    }
   }, [planData]);
 
   const savePlans = useMutation({
@@ -304,11 +309,13 @@ export default function AdvertSettings() {
                       </label>
                       <div className="space-y-2">
                         {plan.features.map((f, i) => (
-                          <div key={i} className="flex gap-2">
-                            <span className="text-emerald-500 font-black mt-2.5 flex-shrink-0">✓</span>
-                            <input value={f}
+                          <div key={`${plan.id}-feat-${i}`} className="flex gap-2 items-center">
+                            <span className="text-emerald-500 font-black flex-shrink-0">✓</span>
+                            <input
+                              type="text"
+                              value={f ?? ''}
                               onChange={e => updateFeature(plan.id, i, e.target.value)}
-                              placeholder="Feature description"
+                              placeholder="e.g. 1 banner ad"
                               className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
                             <button onClick={() => removeFeature(plan.id, i)}
                               className="text-red-400 hover:text-red-600 font-bold px-2 transition-colors text-lg flex-shrink-0">
