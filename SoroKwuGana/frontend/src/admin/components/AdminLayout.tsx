@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { hasRole, roleLabel, roleBadgeClass } from '../lib/roles';
 import type { Role } from '../types';
+import '../admin.css';
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 1000 * 60, retry: 1 } } });
 
@@ -249,7 +250,7 @@ export default function AdminLayout() {
         </aside>
 
         {/* Main */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden admin-root">
           {/* Top bar */}
           <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-5 flex-shrink-0 shadow-sm">
             <button

@@ -214,13 +214,13 @@ export default function Categories() {
               <div>
                 <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Name *</label>
                 <input name="name" value={form.name} onChange={handleChange} required
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                   placeholder={form.isParent ? 'e.g. Sports' : 'e.g. Football'} />
               </div>
               <div>
                 <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Slug</label>
                 <input name="slug" value={form.slug} onChange={handleChange}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                   placeholder="auto-generated" />
               </div>
             </div>
@@ -232,7 +232,7 @@ export default function Categories() {
                   Parent Group *
                 </label>
                 <select name="parent" value={form.parent} onChange={handleChange}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
                   <option value="">Select parent group…</option>
                   {/* Built-in groups */}
                   <optgroup label="Built-in Groups">
@@ -277,7 +277,7 @@ export default function Categories() {
             <div>
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Description</label>
               <textarea name="description" value={form.description} onChange={handleChange} rows={2}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none"
                 placeholder="Brief description shown on the category page…" />
             </div>
 

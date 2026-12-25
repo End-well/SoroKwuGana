@@ -79,7 +79,7 @@ export default function Users() {
                   onChange={e => setForm(ff => ({ ...ff, [f.name]: e.target.value }))}
                   required
                   placeholder={f.placeholder}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
                 />
               </div>
             ))}
@@ -88,7 +88,7 @@ export default function Users() {
               <select
                 value={form.role}
                 onChange={e => setForm(f => ({ ...f, role: e.target.value as Role }))}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               >
                 <option value="AUTHOR">Author</option>
                 <option value="ADMIN">Admin</option>

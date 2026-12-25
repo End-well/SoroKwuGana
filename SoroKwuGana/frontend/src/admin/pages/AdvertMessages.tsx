@@ -174,7 +174,7 @@ export default function AdvertMessages() {
               value={text}
               onChange={e => setText(e.target.value)}
               placeholder="Type your reply…"
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
             />
             <button type="submit" disabled={(!text.trim() && !imageFile) || sending || uploading}
               className="flex-shrink-0 bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-40 transition-opacity">

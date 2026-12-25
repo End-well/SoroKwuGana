@@ -65,7 +65,7 @@ export default function Settings() {
               value={profile.name}
               onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
               required
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               placeholder="Your full name"
             />
           </div>
@@ -76,7 +76,7 @@ export default function Settings() {
               value={profile.email}
               onChange={e => setProfile(p => ({ ...p, email: e.target.value }))}
               required
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               placeholder="your@email.com"
             />
           </div>
@@ -112,7 +112,7 @@ export default function Settings() {
                 onChange={e => setSecurity(s => ({ ...s, [f.key]: e.target.value }))}
                 required
                 placeholder={f.placeholder}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]"
               />
             </div>
           ))}

@@ -99,7 +99,7 @@ export default function Adverts() {
       {/* Search */}
       <input value={search} onChange={e => setSearch(e.target.value)}
         placeholder="Search by business name or email…"
-        className="w-full max-w-sm border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF] mb-5" />
+        className="w-full max-w-sm border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF] mb-5" />
 
       {/* Edit modal */}
       {editModal && (
@@ -112,7 +112,7 @@ export default function Adverts() {
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Status</label>
               <select value={editModal.status}
                 onChange={e => setEditModal(m => m ? { ...m, status: e.target.value } : null)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
                 <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
@@ -125,7 +125,7 @@ export default function Adverts() {
                 <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Start Date</label>
                 <input type="date" value={editModal.startDate}
                   onChange={e => setEditModal(m => m ? { ...m, startDate: e.target.value } : null)}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
               </div>
             )}
 
@@ -134,7 +134,7 @@ export default function Adverts() {
               <textarea value={editModal.adminNotes}
                 onChange={e => setEditModal(m => m ? { ...m, adminNotes: e.target.value } : null)}
                 rows={3} placeholder="Internal notes about this advert…"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none" />
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF] resize-none" />
             </div>
 
             <div className="flex gap-2 pt-1">

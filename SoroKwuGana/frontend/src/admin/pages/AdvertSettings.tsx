@@ -135,7 +135,7 @@ export default function AdvertSettings() {
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Bank Name *</label>
               <select value={payment.bankName}
                 onChange={e => setPayment(p => ({ ...p, bankName: e.target.value }))}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
                 <option value="">Select your bank…</option>
                 {NIGERIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
@@ -143,7 +143,7 @@ export default function AdvertSettings() {
               <input value={payment.bankName}
                 onChange={e => setPayment(p => ({ ...p, bankName: e.target.value }))}
                 placeholder="Or type bank name manually…"
-                className="mt-2 w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                className="mt-2 w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
             <div>
@@ -151,7 +151,7 @@ export default function AdvertSettings() {
               <input value={payment.accountName}
                 onChange={e => setPayment(p => ({ ...p, accountName: e.target.value }))}
                 placeholder="SoroKwuGana Blog"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
             <div>
@@ -159,7 +159,7 @@ export default function AdvertSettings() {
               <input value={payment.accountNumber}
                 onChange={e => setPayment(p => ({ ...p, accountNumber: e.target.value }))}
                 placeholder="0123456789" maxLength={10}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
             <div>
@@ -167,7 +167,7 @@ export default function AdvertSettings() {
               <input value={payment.bankCode ?? ''}
                 onChange={e => setPayment(p => ({ ...p, bankCode: e.target.value }))}
                 placeholder="e.g. 058152052"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
 
             <div>
@@ -175,7 +175,7 @@ export default function AdvertSettings() {
               <input value={payment.additionalInfo ?? ''}
                 onChange={e => setPayment(p => ({ ...p, additionalInfo: e.target.value }))}
                 placeholder="e.g. Use business name as payment reference"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
             </div>
           </div>
 
@@ -276,7 +276,7 @@ export default function AdvertSettings() {
                         </label>
                         <input type="number" value={plan.price} min={0}
                           onChange={e => updatePrice(plan.id, Number(e.target.value))}
-                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
                         <p className="text-xs text-gray-400 mt-1">{formatNGN(plan.price || 0)}</p>
                       </div>
 
@@ -316,7 +316,7 @@ export default function AdvertSettings() {
                               value={f ?? ''}
                               onChange={e => updateFeature(plan.id, i, e.target.value)}
                               placeholder="e.g. 1 banner ad"
-                              className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                              className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
                             <button onClick={() => removeFeature(plan.id, i)}
                               className="text-red-400 hover:text-red-600 font-bold px-2 transition-colors text-lg flex-shrink-0">
                               ×
