@@ -79,10 +79,10 @@ export default function App() {
           <Route path="/lifestyle/health"        element={<Health />} />
           <Route path="/lifestyle/travel"        element={<Travel />} />
           <Route path="/lifestyle/food"          element={<Food />} />
-          {/* Dynamic category routes — handles any new category admin creates */}
           <Route path="/entertainment/:slug"     element={<DynamicCategory parent="entertainment" />} />
           <Route path="/lifestyle/:slug"         element={<DynamicCategory parent="lifestyle" />} />
           <Route path="/:parent/:slug"           element={<DynamicCategory />} />
+          <Route path="/:slug"                   element={<DynamicCategory />} />
           <Route path="*"                        element={<NotFound />} />
         </Route>
 

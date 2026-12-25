@@ -18,7 +18,8 @@ interface Category {
 function getCategoryHref(cat: Category): string {
   if (cat.parent === 'entertainment') return `/entertainment/${cat.slug}`;
   if (cat.parent === 'lifestyle') return `/lifestyle/${cat.slug}`;
-  // top-level or unknown parent — use slug directly
+  if (cat.parent) return `/${cat.parent}/${cat.slug}`;
+  // top-level parent group — link to first subcategory or just the slug
   return `/${cat.slug}`;
 }
 
