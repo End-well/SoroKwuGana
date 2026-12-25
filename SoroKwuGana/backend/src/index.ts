@@ -14,6 +14,8 @@ const app  = express();
 const PORT = Number(process.env.PORT) || 4000;
 
 app.use(helmet());
+// Trust Nginx reverse proxy — required for rate limiter and correct IP detection
+app.set('trust proxy', 1);
 app.use(cors({
   origin: (process.env.CORS_ORIGINS ?? 'http://localhost:5173').split(','),
   credentials: true,
