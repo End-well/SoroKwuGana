@@ -20,7 +20,9 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       const author   = escapeXml((post.author as { name?: string })?.name ?? 'SoroKwuGana');
       const category = escapeXml((post.category as { name?: string })?.name ?? '');
       const pubDate  = new Date(post.publishedAt ?? post.createdAt).toUTCString();
-      const image    = post.coverImage ?? '';
+      // Force https:// on image URLs so they display on X/Twitter and social media
+      const rawImage = post.coverImage ?? '';
+      const image    = rawImage.startsWith('http://') ? rawImage.replace('http://', 'https://') : rawImage;
       return `<item><title>${title}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><description>${excerpt}</description><author>${author}</author><category>${category}</category><pubDate>${pubDate}</pubDate>${image ? `<enclosure url="${escapeXml(image)}" type="image/jpeg" length="0"/>` : ''}</item>`;
     }).join('\n');
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n<title>${SITE_NAME}</title>\n<link>${SITE_URL}</link>\n<description>${SITE_DESC}</description>\n<language>en-NG</language>\n<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n<atom:link href="${SITE_URL}/rss.xml" rel="self" type="application/rss+xml"/>\n${items}\n</channel>\n</rss>`;

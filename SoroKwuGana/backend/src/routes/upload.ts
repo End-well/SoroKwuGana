@@ -65,8 +65,9 @@ router.post(
       uploadStream.on('error', next);
 
       uploadStream.on('finish', () => {
-        // Return the URL the frontend will save in the post
-        const url = `${req.protocol}://${req.get('host')}/api/upload/${uploadStream.id}`;
+        // Always use https:// for the URL so images work on X/Twitter and other platforms
+        const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
+        const url = `${protocol}://${req.get('host')}/api/upload/${uploadStream.id}`;
         res.status(201).json({
           url,
           id: uploadStream.id.toString(),
