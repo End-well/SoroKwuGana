@@ -113,16 +113,31 @@ export default function Navbar() {
   // Group by parent
   const entCats  = allCats.filter(c => c.parent === 'entertainment');
   const lifeCats = allCats.filter(c => c.parent === 'lifestyle');
-  // Any category not under entertainment or lifestyle
   const otherCats = allCats.filter(c => c.parent && c.parent !== 'entertainment' && c.parent !== 'lifestyle');
-  // Top-level categories (no parent)
   const topCats = allCats.filter(c => !c.parent || c.parent === '');
+
+  // Fallback categories shown while API loads
+  const fallbackEnt: Category[] = [
+    { _id: 'movies', name: 'Movies', slug: 'movies', parent: 'entertainment', icon: '🎬' },
+    { _id: 'tv-shows', name: 'TV Shows', slug: 'tv-shows', parent: 'entertainment', icon: '📺' },
+    { _id: 'music', name: 'Music', slug: 'music', parent: 'entertainment', icon: '🎵' },
+    { _id: 'celebrity', name: 'Celebrity', slug: 'celebrity', parent: 'entertainment', icon: '⭐' },
+  ];
+  const fallbackLife: Category[] = [
+    { _id: 'fashion', name: 'Fashion', slug: 'fashion', parent: 'lifestyle', icon: '👗' },
+    { _id: 'beauty', name: 'Beauty', slug: 'beauty', parent: 'lifestyle', icon: '💄' },
+    { _id: 'health', name: 'Health', slug: 'health', parent: 'lifestyle', icon: '💪' },
+    { _id: 'travel', name: 'Travel', slug: 'travel', parent: 'lifestyle', icon: '✈️' },
+    { _id: 'food', name: 'Food', slug: 'food', parent: 'lifestyle', icon: '🍲' },
+  ];
+
+  const displayEntCats  = entCats.length  > 0 ? entCats  : fallbackEnt;
+  const displayLifeCats = lifeCats.length > 0 ? lifeCats : fallbackLife;
 
   // Build dynamic groups for desktop
   const desktopGroups = [
-    ...(entCats.length > 0  ? [{ key: 'ent',  label: 'Entertainment', cats: entCats  }] : []),
-    ...(lifeCats.length > 0 ? [{ key: 'life', label: 'Lifestyle',      cats: lifeCats }] : []),
-    // Extra groups from top-level categories
+    { key: 'ent',  label: 'Entertainment', cats: displayEntCats  },
+    { key: 'life', label: 'Lifestyle',      cats: displayLifeCats },
     ...otherCats.reduce((acc, cat) => {
       const existing = acc.find(g => g.key === cat.parent);
       if (existing) { existing.cats.push(cat); }

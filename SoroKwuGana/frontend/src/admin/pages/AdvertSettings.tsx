@@ -244,14 +244,20 @@ export default function AdvertSettings() {
                       </span>
                     )}
                   </div>
-                  <button onClick={() => setEditingPlan(editingPlan === plan.id ? null : plan.id)}
-                    className={`text-xs font-bold px-4 py-2 rounded-xl transition-colors ${
-                      editingPlan === plan.id
-                        ? 'bg-[#6C63FF] text-white'
-                        : 'bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/20'
-                    }`}>
-                    {editingPlan === plan.id ? '✓ Done' : 'Edit'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setEditingPlan(editingPlan === plan.id ? null : plan.id)}
+                      className={`text-xs font-bold px-4 py-2 rounded-xl transition-colors ${
+                        editingPlan === plan.id
+                          ? 'bg-[#6C63FF] text-white'
+                          : 'bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/20'
+                      }`}>
+                      {editingPlan === plan.id ? '✓ Done' : 'Edit'}
+                    </button>
+                    <button onClick={() => setPlans(ps => ps.filter(p => p.id !== plan.id))}
+                      className="text-xs font-bold text-red-500 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors">
+                      ✕
+                    </button>
+                  </div>
                 </div>
 
                 {/* Features preview */}
@@ -269,6 +275,17 @@ export default function AdvertSettings() {
                 {editingPlan === plan.id && (
                   <div className="space-y-4 mt-4 pt-4 border-t border-gray-100">
                     <div className="grid sm:grid-cols-2 gap-4">
+                      {/* Label */}
+                      <div>
+                        <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
+                          Plan Name *
+                        </label>
+                        <input type="text" value={plan.label}
+                          onChange={e => setPlans(ps => ps.map(p => p.id === plan.id ? { ...p, label: e.target.value } : p))}
+                          placeholder="e.g. 1 Month"
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                      </div>
+
                       {/* Price */}
                       <div>
                         <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
@@ -339,6 +356,14 @@ export default function AdvertSettings() {
                 disabled={savePlans.isPending}
                 className="bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity">
                 {savePlans.isPending ? 'Saving…' : '💾 Save All Plans'}
+              </button>
+              <button onClick={() => {
+                const newId = `plan-${Date.now()}`;
+                setPlans(ps => [...ps, { id: newId, label: 'New Plan', price: 0, popular: false, features: ['Feature 1'] }]);
+                setEditingPlan(newId);
+              }}
+                className="bg-gray-900 text-white font-bold text-sm px-4 py-2.5 rounded-xl hover:bg-gray-800 transition-colors">
+                + Add Plan
               </button>
               <button onClick={() => setEditingPlan(null)}
                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm px-4 py-2.5 rounded-xl transition-colors">
