@@ -9,6 +9,7 @@ export interface IPlan {
   label: string;
   price: number;
   popular: boolean;
+  badge?: string;
   features: string[];
 }
 
@@ -22,6 +23,7 @@ const PlanSchema = new Schema<IPlan>({
   label:    { type: String, required: true },
   price:    { type: Number, required: true, min: 0 },
   popular:  { type: Boolean, default: false },
+  badge:    { type: String, default: '' },
   features: [{ type: String }],
 }, { _id: false });
 

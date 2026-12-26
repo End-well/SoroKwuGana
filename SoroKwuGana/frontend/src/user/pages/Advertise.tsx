@@ -9,13 +9,14 @@ interface Plan {
   label: string;
   price: number;
   popular: boolean;
+  badge?: string;
   features: string[];
 }
 
 const DEFAULT_PLANS: Plan[] = [
-  { id: '1month',  label: '1 Month',  price: 15000,  popular: false, features: ['1 banner ad', 'Standard placement', 'Basic analytics report'] },
-  { id: '6months', label: '6 Months', price: 75000,  popular: true,  features: ['2 banner ads', 'Premium placement', 'Full analytics', '10% discount'] },
-  { id: '1year',   label: '1 Year',   price: 120000, popular: false, features: ['3 banner ads', 'Top placement + sponsored posts', 'Full analytics', '33% discount'] },
+  { id: '1month',  label: '1 Month',  price: 15000,  popular: false, badge: '',             features: ['1 banner ad', 'Standard placement', 'Basic analytics report'] },
+  { id: '6months', label: '6 Months', price: 75000,  popular: true,  badge: 'Most Popular', features: ['2 banner ads', 'Premium placement', 'Full analytics', '10% discount'] },
+  { id: '1year',   label: '1 Year',   price: 120000, popular: false, badge: '',             features: ['3 banner ads', 'Top placement + sponsored posts', 'Full analytics', '33% discount'] },
 ];
 
 function formatNGN(n: number) { return `₦${n.toLocaleString('en-NG')}`; }
@@ -122,13 +123,13 @@ export default function Advertise() {
             {PLANS.map(p => (
               <button key={p.id} onClick={() => { setPlan(p.id); setStep(2); }}
                 className={`relative text-left border-2 rounded-2xl p-6 transition-all hover:shadow-lg ${
-                  p.popular
+                  (p.popular || p.badge)
                     ? 'border-[#6C63FF] bg-[#6C63FF]/3 shadow-md'
                     : 'border-gray-200 bg-white hover:border-[#6C63FF]'
                 }`}>
-                {p.popular && (
+                {(p.badge || p.popular) && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white text-xs font-black px-3 py-1 rounded-full whitespace-nowrap">
-                    Most Popular
+                    {p.badge || 'Most Popular'}
                   </span>
                 )}
                 <p className="text-lg font-black text-gray-900 mb-1">{p.label}</p>

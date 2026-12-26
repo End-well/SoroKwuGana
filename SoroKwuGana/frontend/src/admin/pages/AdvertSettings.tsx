@@ -15,10 +15,23 @@ interface Plan {
   label: string;
   price: number;
   popular: boolean;
+  badge?: string;  // custom badge text e.g. "Gold", "Premium", "Most Popular"
   features: string[];
 }
 
-function formatNGN(n: number) { return `₦${n.toLocaleString('en-NG')}`; }
+const BADGE_OPTIONS = [
+  { value: '',          label: 'None' },
+  { value: 'Most Popular', label: '🔥 Most Popular' },
+  { value: 'Best Value',   label: '💎 Best Value' },
+  { value: 'Premium',      label: '👑 Premium' },
+  { value: 'Gold',         label: '🥇 Gold' },
+  { value: 'Annual',       label: '📅 Annual' },
+  { value: 'Starter',      label: '🚀 Starter' },
+  { value: 'Pro',          label: '⚡ Pro' },
+  { value: 'Enterprise',   label: '🏢 Enterprise' },
+  { value: 'Recommended',  label: '✅ Recommended' },
+  { value: 'New',          label: '🆕 New' },
+];
 
 const NIGERIAN_BANKS = [
   'Access Bank', 'Citibank Nigeria', 'Ecobank Nigeria', 'Fidelity Bank',
@@ -238,9 +251,9 @@ export default function AdvertSettings() {
                   <div className="flex items-center gap-3 flex-wrap">
                     <span className="font-black text-gray-900 text-lg">{plan.label}</span>
                     <span className="font-black gradient-text text-xl">{formatNGN(plan.price)}</span>
-                    {plan.popular && (
+                    {(plan.badge || plan.popular) && (
                       <span className="text-xs font-black bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white px-2.5 py-1 rounded-full">
-                        Most Popular
+                        {plan.badge || 'Most Popular'}
                       </span>
                     )}
                   </div>
@@ -297,25 +310,25 @@ export default function AdvertSettings() {
                         <p className="text-xs text-gray-400 mt-1">{formatNGN(plan.price || 0)}</p>
                       </div>
 
-                      {/* Popular toggle */}
+                      {/* Badge selector */}
                       <div>
                         <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
-                          Mark as Popular
+                          Badge / Tag
                         </label>
-                        <label className="flex items-center gap-3 mt-2 cursor-pointer">
-                          <div
-                            onClick={() => updatePopular(plan.id, !plan.popular)}
-                            className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${
-                              plan.popular ? 'bg-[#6C63FF]' : 'bg-gray-300'
-                            }`}>
-                            <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
-                              plan.popular ? 'translate-x-6' : 'translate-x-0.5'
-                            }`} />
-                          </div>
-                          <span className="text-sm font-semibold text-gray-700">
-                            {plan.popular ? 'Yes — shows "Most Popular" badge' : 'No'}
-                          </span>
-                        </label>
+                        <select
+                          value={plan.badge ?? (plan.popular ? 'Most Popular' : '')}
+                          onChange={e => setPlans(ps => ps.map(p => p.id === plan.id
+                            ? { ...p, badge: e.target.value, popular: e.target.value === 'Most Popular' }
+                            : p
+                          ))}
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
+                          {BADGE_OPTIONS.map(b => (
+                            <option key={b.value} value={b.value}>{b.label}</option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-gray-400 mt-1">
+                          Shown as a highlight tag on the plan card
+                        </p>
                       </div>
                     </div>
 
