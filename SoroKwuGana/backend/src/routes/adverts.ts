@@ -13,7 +13,7 @@ const SubmitSchema = z.object({
   email: z.string().email(), phone: z.string().optional(), website: z.string().url().optional().or(z.literal('')),
   adTitle: z.string().min(3).max(100), adDescription: z.string().min(10).max(500),
   adImageUrl: z.string().url().optional().or(z.literal('')), adLinkUrl: z.string().url().optional().or(z.literal('')),
-  plan: z.enum(['1month','6months','1year']),
+  plan: z.string().min(1), // accept any plan ID — no longer restricted to fixed enum
 });
 
 router.get('/payment-settings', async (_req: Request, res: Response, next: NextFunction) => {
@@ -56,9 +56,24 @@ router.put('/plan-settings', authenticate, requireRole('ADMIN', 'SUPER_ADMIN'), 
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = SubmitSchema.parse(req.body);
-    const plan = data.plan as AdvertPlan;
-    const advert = await Advert.create({ ...data, amount: PLAN_PRICES[plan], status: 'pending' });
-    res.status(201).json({ message: 'Your advert request has been submitted! We will review and contact you within 24 hours.', id: advert._id, amount: PLAN_PRICES[plan], plan });
+
+    // Look up price from dynamic plan settings first, fall back to hardcoded prices
+    let amount = data.amount as number | undefined;
+    if (!amount) {
+      // Try to find price from PlanSettings
+      const planSettings = await PlanSettings.findOne().lean();
+      const matchedPlan = planSettings?.plans?.find((p: { id: string; price: number }) => p.id === data.plan);
+      if (matchedPlan) {
+        amount = matchedPlan.price;
+      } else {
+        // Fall back to old hardcoded prices
+        const legacyPrices: Record<string, number> = { '1month': 15000, '6months': 75000, '1year': 120000 };
+        amount = legacyPrices[data.plan] ?? 0;
+      }
+    }
+
+    const advert = await Advert.create({ ...data, amount, status: 'pending' });
+    res.status(201).json({ message: 'Your advert request has been submitted! We will review and contact you within 24 hours.', id: advert._id, amount, plan: data.plan });
   } catch (err) { next(err); }
 });
 

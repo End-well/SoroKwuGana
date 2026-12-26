@@ -1,5 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose';
-export type AdvertPlan = '1month' | '6months' | '1year';
+export type AdvertPlan = string; // now accepts any plan ID, not just fixed enum
 export type AdvertStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 export interface IAdvert extends Document {
   _id: Types.ObjectId; businessName: string; contactName: string; email: string; phone?: string; website?: string;
@@ -12,7 +12,7 @@ const AdvertSchema = new Schema<IAdvert>({
   email: { type: String, required: true, lowercase: true, trim: true }, phone: { type: String }, website: { type: String },
   adTitle: { type: String, required: true, trim: true }, adDescription: { type: String, required: true },
   adImageUrl: { type: String }, adLinkUrl: { type: String },
-  plan: { type: String, enum: ['1month', '6months', '1year'], required: true }, amount: { type: Number, required: true },
+  plan: { type: String, required: true }, amount: { type: Number, required: true },
   status: { type: String, enum: ['pending', 'approved', 'rejected', 'expired'], default: 'pending' },
   adminNotes: { type: String }, startDate: { type: Date }, endDate: { type: Date },
   impressions: { type: Number, default: 0 }, clicks: { type: Number, default: 0 },
