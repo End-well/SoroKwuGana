@@ -19,17 +19,23 @@ interface Category {
   slug: string;
 }
 
+// ── Verified working Nigerian RSS feeds ───────────────────────────────────────
 const POPULAR_FEEDS = [
-  { name: 'Pulse Nigeria',     url: 'https://www.pulse.ng/rss' },
-  { name: 'Legit.ng',         url: 'https://www.legit.ng/rss/all.rss' },
-  { name: 'BellaNaija',       url: 'https://www.bellanaija.com/feed' },
-  { name: 'Linda Ikeji Blog', url: 'https://www.lindaikejisblog.com/feeds/posts/default' },
-  { name: 'Vanguard Nigeria', url: 'https://www.vanguardngr.com/feed' },
-  { name: 'The Punch',        url: 'https://punchng.com/feed' },
-  { name: 'BBC Africa',       url: 'https://feeds.bbci.co.uk/africa/rss.xml' },
-  { name: 'Naijaloaded',      url: 'https://naijaloaded.com.ng/feed' },
-  { name: 'YabaLeftOnline',   url: 'https://www.yabaleftonline.ng/feed' },
-  { name: 'Kemi Filani Blog', url: 'https://www.kemifilani.ng/feed' },
+  { name: 'Pulse Nigeria',       url: 'https://www.pulse.ng/rss',                                    category: 'celebrity' },
+  { name: 'Legit.ng',           url: 'https://www.legit.ng/rss/all.rss',                            category: 'celebrity' },
+  { name: 'BellaNaija',         url: 'https://www.bellanaija.com/feed',                             category: 'celebrity' },
+  { name: 'Linda Ikeji Blog',   url: 'https://www.lindaikejisblog.com/feeds/posts/default',         category: 'celebrity' },
+  { name: 'Vanguard Nigeria',   url: 'https://www.vanguardngr.com/feed',                           category: 'news' },
+  { name: 'The Punch',          url: 'https://punchng.com/feed',                                   category: 'news' },
+  { name: 'BBC Africa',         url: 'https://feeds.bbci.co.uk/africa/rss.xml',                    category: 'news' },
+  { name: 'YabaLeftOnline',     url: 'https://www.yabaleftonline.ng/feed',                         category: 'celebrity' },
+  { name: 'Kemi Filani Blog',   url: 'https://www.kemifilani.ng/feed',                             category: 'celebrity' },
+  { name: 'The Cable',          url: 'https://www.thecable.ng/feed',                              category: 'news' },
+  { name: 'Stella Dimoko',      url: 'https://www.stelladimokokorkus.com/feeds/posts/default',     category: 'celebrity' },
+  { name: 'Information Nigeria',url: 'https://www.informationng.com/feed',                         category: 'news' },
+  { name: 'NotJustOk',         url: 'https://notjustok.com/feed',                                 category: 'music' },
+  { name: 'SDK Blog',           url: 'https://sdk.com.ng/feed',                                   category: 'celebrity' },
+  { name: 'Today.ng',          url: 'https://www.today.ng/feed',                                  category: 'news' },
 ];
 
 export default function FeedSources() {
@@ -37,8 +43,9 @@ export default function FeedSources() {
   const [showForm, setShowForm] = useState(false);
   const [running, setRunning] = useState(false);
   const [runMsg, setRunMsg] = useState('');
+  const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [form, setForm] = useState({
-    name: '', url: '', category: '', autoDraft: true, active: true,
+    name: '', url: '', autoDraft: true, active: true,
   });
 
   const { data, isLoading } = useQuery({
@@ -54,12 +61,34 @@ export default function FeedSources() {
   const feeds: FeedSource[] = data?.feeds ?? [];
   const categories: Category[] = Array.isArray(catData) ? catData : (catData?.categories ?? []);
 
+  const resetForm = () => {
+    setForm({ name: '', url: '', autoDraft: true, active: true });
+    setSelectedCats([]);
+    setShowForm(false);
+  };
+
+  // Toggle a category on/off
+  const toggleCat = (id: string) => {
+    setSelectedCats(prev =>
+      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
+    );
+  };
+
+  // Select all categories
+  const selectAll = () => setSelectedCats(categories.map(c => c._id));
+  const clearAll  = () => setSelectedCats([]);
+
   const createMutation = useMutation({
-    mutationFn: () => api.post('/feeds', form).then(r => r.data),
+    mutationFn: () => {
+      // Create one feed per selected category
+      const promises = selectedCats.map(catId =>
+        api.post('/feeds', { ...form, category: catId }).then(r => r.data)
+      );
+      return Promise.all(promises);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['feed-sources'] });
-      setShowForm(false);
-      setForm({ name: '', url: '', category: '', autoDraft: true, active: true });
+      resetForm();
     },
   });
 
@@ -75,8 +104,7 @@ export default function FeedSources() {
   });
 
   const handleRunNow = async () => {
-    setRunning(true);
-    setRunMsg('');
+    setRunning(true); setRunMsg('');
     try {
       const { data } = await api.post('/feeds/run');
       setRunMsg(data.message);
@@ -84,12 +112,10 @@ export default function FeedSources() {
       qc.invalidateQueries({ queryKey: ['admin-posts'] });
     } catch {
       setRunMsg('Failed to run aggregator.');
-    } finally {
-      setRunning(false);
-    }
+    } finally { setRunning(false); }
   };
 
-  const fillFromPopular = (feed: { name: string; url: string }) => {
+  const fillFromPopular = (feed: typeof POPULAR_FEEDS[0]) => {
     setForm(f => ({ ...f, name: feed.name, url: feed.url }));
   };
 
@@ -99,9 +125,7 @@ export default function FeedSources() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-black text-gray-900">Feed Sources</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Auto-import articles from other blogs and news sites as drafts
-          </p>
+          <p className="text-sm text-gray-500 mt-1">Auto-import articles from other blogs as drafts</p>
         </div>
         <div className="flex gap-2">
           <button onClick={handleRunNow} disabled={running}
@@ -115,7 +139,6 @@ export default function FeedSources() {
         </div>
       </div>
 
-      {/* Run message */}
       {runMsg && (
         <div className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-sm font-semibold text-emerald-700">
           ✅ {runMsg}
@@ -127,9 +150,8 @@ export default function FeedSources() {
         <p className="text-sm text-blue-800 font-semibold mb-1">📡 How it works</p>
         <ul className="text-xs text-blue-700 space-y-1">
           <li>• Every hour the system checks all active feeds for new articles</li>
-          <li>• New articles are saved as <strong>Drafts</strong> (or auto-published if you turn off autoDraft)</li>
-          <li>• Each post includes the original source link and "Curated by SoroKwuGana"</li>
-          <li>• You can edit and publish drafts from the Posts page</li>
+          <li>• New articles are saved as <strong>Drafts</strong> for you to review</li>
+          <li>• Each post includes the original source link and attribution</li>
           <li>• Click "Run Now" to fetch articles immediately</li>
         </ul>
       </div>
@@ -137,13 +159,13 @@ export default function FeedSources() {
       {/* Add feed modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg space-y-5 max-h-[90vh] overflow-y-auto">
             <h2 className="text-lg font-black text-gray-900">Add Feed Source</h2>
 
             {/* Quick select popular feeds */}
             <div>
               <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-2">
-                Quick Select Popular Nigerian News Sources
+                Quick Select Nigerian News Sources
               </label>
               <div className="flex flex-wrap gap-2">
                 {POPULAR_FEEDS.map(f => (
@@ -160,31 +182,77 @@ export default function FeedSources() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {/* Name + URL */}
+            <div className="space-y-3">
               <div>
                 <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Source Name *</label>
                 <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   placeholder="e.g. Pulse Nigeria"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
               </div>
               <div>
-                <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">Category *</label>
-                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#6C63FF]">
-                  <option value="">Select category…</option>
-                  {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
-                </select>
+                <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">RSS Feed URL *</label>
+                <input value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
+                  placeholder="https://www.pulse.ng/rss"
+                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
               </div>
             </div>
 
+            {/* Category multi-select */}
             <div>
-              <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">RSS Feed URL *</label>
-              <input value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
-                placeholder="https://www.pulse.ng/rss"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-[#6C63FF]" />
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-black text-gray-500 uppercase tracking-wider">
+                  Categories * <span className="text-gray-400 font-normal">({selectedCats.length} selected)</span>
+                </label>
+                <div className="flex gap-2">
+                  <button type="button" onClick={selectAll}
+                    className="text-xs font-bold text-[#6C63FF] hover:underline">Select All</button>
+                  <span className="text-gray-300">|</span>
+                  <button type="button" onClick={clearAll}
+                    className="text-xs font-bold text-gray-400 hover:underline">Clear</button>
+                </div>
+              </div>
+
+              {/* Category grid with checkboxes */}
+              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1 border border-gray-200 rounded-xl">
+                {categories.map(cat => (
+                  <label key={cat._id}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
+                      selectedCats.includes(cat._id)
+                        ? 'bg-[#6C63FF]/10 border border-[#6C63FF]/30'
+                        : 'bg-gray-50 border border-transparent hover:bg-gray-100'
+                    }`}>
+                    <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${
+                      selectedCats.includes(cat._id)
+                        ? 'bg-[#6C63FF]'
+                        : 'border-2 border-gray-300 bg-white'
+                    }`}
+                      onClick={() => toggleCat(cat._id)}>
+                      {selectedCats.includes(cat._id) && (
+                        <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    <span className="text-sm font-semibold text-gray-700" onClick={() => toggleCat(cat._id)}>
+                      {cat.name}
+                    </span>
+                  </label>
+                ))}
+              </div>
+
+              {selectedCats.length === 0 && (
+                <p className="text-xs text-amber-600 mt-1">⚠️ Select at least one category</p>
+              )}
+              {selectedCats.length > 1 && (
+                <p className="text-xs text-[#6C63FF] mt-1">
+                  ✓ {selectedCats.length} feed entries will be created (one per category)
+                </p>
+              )}
             </div>
 
-            <div className="flex gap-4">
+            {/* Options */}
+            <div className="flex gap-6">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.autoDraft}
                   onChange={e => setForm(f => ({ ...f, autoDraft: e.target.checked }))}
@@ -202,20 +270,21 @@ export default function FeedSources() {
             {!form.autoDraft && (
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                 <p className="text-xs text-amber-700 font-semibold">
-                  ⚠️ Auto-publish is ON — articles will be published immediately without review
+                  ⚠️ Auto-publish is ON — articles will publish immediately without review
                 </p>
               </div>
             )}
 
+            {/* Actions */}
             <div className="flex gap-2 pt-1">
-              <button onClick={() => setShowForm(false)}
+              <button onClick={resetForm}
                 className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm py-2.5 rounded-xl transition-colors">
                 Cancel
               </button>
               <button onClick={() => createMutation.mutate()}
-                disabled={!form.name || !form.url || !form.category || createMutation.isPending}
+                disabled={!form.name || !form.url || selectedCats.length === 0 || createMutation.isPending}
                 className="flex-1 bg-gradient-to-r from-[#6C63FF] to-[#FF4D6D] text-white font-bold text-sm py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity">
-                {createMutation.isPending ? 'Adding…' : 'Add Feed Source'}
+                {createMutation.isPending ? 'Adding…' : `Add Feed Source${selectedCats.length > 1 ? ` (${selectedCats.length})` : ''}`}
               </button>
             </div>
           </div>
@@ -256,12 +325,12 @@ export default function FeedSources() {
               {feeds.map((feed: FeedSource) => (
                 <tr key={feed._id} className="hover:bg-gray-50/70 transition-colors">
                   <td className="px-5 py-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${feed.active ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                        <span className="font-semibold text-gray-900">{feed.name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${feed.active ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                      <div>
+                        <p className="font-semibold text-gray-900">{feed.name}</p>
+                        <p className="text-xs text-gray-400 font-mono truncate max-w-[180px]">{feed.url}</p>
                       </div>
-                      <p className="text-xs text-gray-400 font-mono mt-0.5 truncate max-w-[200px]">{feed.url}</p>
                     </div>
                   </td>
                   <td className="px-5 py-4 hidden sm:table-cell">
