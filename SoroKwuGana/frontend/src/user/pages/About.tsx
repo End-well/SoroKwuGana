@@ -7,9 +7,35 @@ export default function About() {
     <div className="max-w-screen-md mx-auto px-4 py-14">
       <PageMeta
         title="About SoroKwuGana"
-        description="SoroKwuGana — Nigeria's freshest digital voice. Speak, Talk, and Converse across cultures."
+        description="SoroKwuGana is Nigeria's premier entertainment and lifestyle blog covering Nollywood, Afrobeats, celebrity news, fashion, beauty, health and lifestyle."
         url="/about"
       />
+
+      {/* Structured data — tells Google exactly what this site is */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Blog',
+        name: 'SoroKwuGana',
+        alternateName: 'SoroKwuGana Blog',
+        url: 'https://sorokwugana.com.ng',
+        description: 'Nigeria\'s premier entertainment and lifestyle blog. Covering Nollywood movies, Afrobeats music, celebrity news, fashion, beauty, health and lifestyle.',
+        inLanguage: 'en-NG',
+        publisher: {
+          '@type': 'Organization',
+          name: 'SoroKwuGana',
+          url: 'https://sorokwugana.com.ng',
+          logo: { '@type': 'ImageObject', url: 'https://sorokwugana.com.ng/logo-icon.svg' },
+          sameAs: [
+            'https://x.com/SoroKwuGan1l',
+            'https://www.facebook.com/sorokwugana',
+            'https://instagram.com/sorokwugana',
+            'https://www.linkedin.com/company/sorokwugana',
+          ],
+          address: { '@type': 'PostalAddress', addressCountry: 'NG', addressRegion: 'Rivers State' },
+          founder: { '@type': 'Person', name: 'Orichy', alumniOf: 'Rivers State University' },
+        },
+        keywords: 'Nigeria entertainment, Nollywood, Afrobeats, Nigerian celebrity news, Lagos lifestyle, Nigerian fashion, Nigerian music',
+      })}} />
 
       {/* Hero */}
       <div className="text-center mb-12">
