@@ -30,7 +30,7 @@ const registerLimiter = rateLimit({
 const router = Router();
 
 const RegisterSchema = z.object({ name: z.string().min(2), email: z.string().email(), password: z.string().min(8) });
-const LoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+const LoginSchema = z.object({ email: z.string().min(1), password: z.string().min(1) });
 const ProfileSchema = z.object({ name: z.string().min(2).optional(), email: z.string().email().optional(), avatar: z.string().url().optional().or(z.literal('')), bio: z.string().max(500).optional(), password: z.string().min(8).optional(), currentPassword: z.string().min(1).optional() });
 const SecuritySchema = z.object({ jwtSecret: z.string().min(16).optional(), jwtExpiresIn: z.enum(['1d','3d','7d','14d','30d','90d']).optional() });
 
