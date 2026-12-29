@@ -62,6 +62,7 @@ const navGroups: NavGroup[] = [
       { label: 'Reviews',     href: '/admin/reviews',     icon: IC.star },
       { label: 'Comments',    href: '/admin/comments',    icon: IC.comment, minRole: 'ADMIN' },
       { label: 'Categories',  href: '/admin/categories',  icon: IC.category, minRole: 'ADMIN' },
+      { label: 'Feed Sources',href: '/admin/feeds',       icon: IC.external, minRole: 'ADMIN' },
     ],
   },
   {

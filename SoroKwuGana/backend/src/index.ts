@@ -5,10 +5,12 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import cron from 'node-cron';
 import { connectDB, disconnectDB } from './config/database.js';
 import router from './routes/index.js';
 import rssRouter from './routes/rss.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { runFeedAggregator } from './lib/feedAggregator.js';
 
 const app  = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -37,6 +39,13 @@ connectDB().then(() => {
     console.log(`🚀  Backend running at http://localhost:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV ?? 'development'}`);
   });
+
+  // ── Feed Aggregator Cron — runs every hour ─────────────────────────────────
+  cron.schedule('0 * * * *', async () => {
+    console.log('⏰  Hourly feed aggregator running…');
+    await runFeedAggregator().catch(err => console.error('Feed aggregator error:', err.message));
+  });
+  console.log('⏰  Feed aggregator scheduled (every hour)');
   const shutdown = async () => {
     server.close(async () => { await disconnectDB(); process.exit(0); });
   };

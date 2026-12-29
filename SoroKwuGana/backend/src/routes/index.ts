@@ -11,6 +11,7 @@ import advertsRouter    from './adverts.js';
 import rssRouter        from './rss.js';
 import contactRouter    from './contact.js';
 import sitemapRouter    from './sitemap.js';
+import feedsRouter      from './feeds.js';
 
 const router = Router();
 
@@ -25,6 +26,7 @@ router.use('/newsletter', newsletterRouter);
 router.use('/adverts',    advertsRouter);
 router.use('/contact',    contactRouter);
 router.use('/sitemap',    sitemapRouter);
+router.use('/feeds',      feedsRouter);
 
 // RSS feed
 router.use('/rss',        rssRouter);

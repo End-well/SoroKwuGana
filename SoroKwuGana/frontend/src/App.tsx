@@ -39,6 +39,7 @@ import AdminReviews from './admin/pages/AdminReviews';
 import Adverts from './admin/pages/Adverts';
 import AdvertMessages from './admin/pages/AdvertMessages';
 import AdvertSettings from './admin/pages/AdvertSettings';
+import FeedSources from './admin/pages/FeedSources';
 
 import './App.css';
 
@@ -108,6 +109,7 @@ function AdminRoutes() {
         <Route path="reviews"        element={<AdminReviews />} />
         <Route path="adverts"        element={<RoleGuard minRole="ADMIN"><Adverts /></RoleGuard>} />
         <Route path="adverts/settings" element={<RoleGuard minRole="ADMIN"><AdvertSettings /></RoleGuard>} />
+        <Route path="feeds"            element={<RoleGuard minRole="ADMIN"><FeedSources /></RoleGuard>} />
         <Route path="adverts/:id/messages" element={<RoleGuard minRole="ADMIN"><AdvertMessages /></RoleGuard>} />
 
         {/* ADMIN + SUPER_ADMIN only */}
