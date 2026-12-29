@@ -24,7 +24,6 @@ const POPULAR_FEEDS = [
   // ── Major Nigerian News ────────────────────────────────────────────────────
   { group: '📰 Nigerian News', name: 'Legit.ng',             url: 'https://www.legit.ng/rss/all.rss' },
   { group: '📰 Nigerian News', name: 'The Punch',            url: 'https://rss.punchng.com/v1/category/latest_news' },
-  { group: '📰 Nigerian News', name: 'Vanguard Nigeria',     url: 'https://www.vanguardngr.com/feed' },
   { group: '📰 Nigerian News', name: 'The Cable',            url: 'https://www.thecable.ng/feed' },
   { group: '📰 Nigerian News', name: 'Premium Times',        url: 'https://www.premiumtimesng.com/feed' },
   { group: '📰 Nigerian News', name: 'Information Nigeria',  url: 'https://www.informationng.com/feed' },
@@ -33,8 +32,7 @@ const POPULAR_FEEDS = [
 
   // ── Entertainment & Celebrity ──────────────────────────────────────────────
   { group: '⭐ Entertainment', name: 'BellaNaija',           url: 'https://www.bellanaija.com/feed' },
-  { group: '⭐ Entertainment', name: 'Linda Ikeji Blog',     url: 'https://www.lindaikejisblog.com/feeds/posts/default' },
-  { group: '⭐ Entertainment', name: 'Pulse Nigeria',        url: 'https://www.pulse.ng/rss' },
+  { group: '⭐ Entertainment', name: 'Linda Ikeji Blog',     url: 'https://www.lindaikejisblog.com/feeds/posts/default?alt=rss' },
   { group: '⭐ Entertainment', name: 'YabaLeftOnline',       url: 'https://www.yabaleftonline.ng/feed' },
   { group: '⭐ Entertainment', name: 'Kemi Filani Blog',     url: 'https://www.kemifilani.ng/feed' },
   { group: '⭐ Entertainment', name: 'Stella Dimoko Korkus', url: 'https://www.stelladimokokorkus.com/feeds/posts/default' },
@@ -50,24 +48,18 @@ const POPULAR_FEEDS = [
   // ── Pan-African / International ────────────────────────────────────────────
   { group: '🌍 Africa',         name: 'The Africa Report',   url: 'https://www.theafricareport.com/feed' },
   { group: '🌍 Africa',         name: 'African Arguments',   url: 'https://africanarguments.org/feed' },
-  { group: '🌍 Africa',         name: 'BBC Africa',          url: 'https://feeds.bbci.co.uk/africa/rss.xml' },
   { group: '🌍 Africa',         name: 'BBC Pidgin',          url: 'https://feeds.bbci.co.uk/pidgin/rss.xml' },
   { group: '🌍 Africa',         name: 'DW Africa (English)', url: 'https://rss.dw.com/xml/rss-en-africa' },
-  { group: '🌍 Africa',         name: 'AllAfrica Nigeria',   url: 'https://allafrica.com/tools/headlines/rdf/nigeria/all.rdf' },
 
   // ── Tech ───────────────────────────────────────────────────────────────────
   { group: '💻 Tech',           name: 'TechCabal',           url: 'https://techcabal.com/feed' },
   { group: '💻 Tech',           name: 'Techpoint Africa',    url: 'https://techpoint.africa/feed' },
 
-  // ── Culture — Hausa ───────────────────────────────────────────────────────
+  // ── Culture ───────────────────────────────────────────────────────────────
   { group: '🏛️ Culture',        name: 'BBC Hausa',           url: 'https://www.bbc.com/hausa/index.xml' },
   { group: '🏛️ Culture',        name: 'DW Hausa',            url: 'https://rss.dw.com/xml/rss-sw-news' },
   { group: '🏛️ Culture',        name: 'Hausa Online',        url: 'https://hausaonline.wordpress.com/feed' },
-
-  // ── Culture — Yoruba ──────────────────────────────────────────────────────
   { group: '🏛️ Culture',        name: 'BBC Yoruba',          url: 'https://feeds.bbci.co.uk/yoruba/rss.xml' },
-
-  // ── Culture — Igbo ────────────────────────────────────────────────────────
   { group: '🏛️ Culture',        name: 'BBC Igbo',            url: 'https://feeds.bbci.co.uk/igbo/rss.xml' },
 ];
 
@@ -139,12 +131,18 @@ export default function FeedSources() {
   const handleRunNow = async () => {
     setRunning(true); setRunMsg('');
     try {
-      const { data } = await api.post('/feeds/run');
-      setRunMsg(data.message);
+      const { data } = await api.post('/feeds/run', {}, { timeout: 120000 }); // 2 min timeout
+      setRunMsg(data.message || 'Feed aggregator ran successfully');
       qc.invalidateQueries({ queryKey: ['feed-sources'] });
       qc.invalidateQueries({ queryKey: ['admin-posts'] });
-    } catch {
-      setRunMsg('Failed to run aggregator.');
+    } catch (err: unknown) {
+      const e = err as { code?: string; response?: { data?: { message?: string } } };
+      // Timeout is OK — aggregator is still running in background
+      if (e?.code === 'ECONNABORTED' || e?.code === 'ERR_CANCELED') {
+        setRunMsg('Aggregator is running in background — check Posts for new drafts in a few minutes');
+      } else {
+        setRunMsg(e?.response?.data?.message ?? 'Failed to run aggregator.');
+      }
     } finally { setRunning(false); }
   };
 
