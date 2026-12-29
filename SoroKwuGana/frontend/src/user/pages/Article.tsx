@@ -40,6 +40,39 @@ function cleanContent(html: string): string {
     .replace(/<div class="tiktok-embed">.*?<\/div>/gs, '');
 }
 
+/**
+ * Format content for display:
+ * - If content has no HTML tags (plain text from feeds), wrap in proper <p> tags
+ * - Ensure paragraphs are properly spaced
+ * - Clean up "The post X appeared first on Y" boilerplate from RSS feeds
+ */
+function formatContent(html: string): string {
+  if (!html.trim()) return '';
+
+  // Remove common RSS boilerplate at the end
+  let cleaned = html
+    .replace(/The post .+? appeared first on .+?\./gi, '')
+    .replace(/This article first appeared on .+?\./gi, '')
+    .replace(/Originally published at .+?\./gi, '')
+    .trim();
+
+  // Check if content has HTML tags
+  const hasHtml = /<[a-z][\s\S]*>/i.test(cleaned);
+
+  if (!hasHtml) {
+    // Plain text — split by double newlines and wrap each in <p>
+    const paragraphs = cleaned
+      .split(/\n\n+/)
+      .map(p => p.trim())
+      .filter(p => p.length > 0)
+      .map(p => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('\n');
+    return paragraphs || `<p>${cleaned}</p>`;
+  }
+
+  return cleaned;
+}
+
 /** Renders YouTube or TikTok embeds found in content */
 function VideoEmbed({ content }: { content: string }) {
   const videoUrls = extractVideoUrls(content);
@@ -283,8 +316,17 @@ export default function Article() {
 
         {/* Content */}
         <article
-          className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-black prose-headings:text-gray-900 prose-p:text-gray-700 prose-p:leading-relaxed prose-a:text-[#6C63FF] prose-img:rounded-2xl mb-12"
-          dangerouslySetInnerHTML={{ __html: cleanContent(post.content ?? '') }}
+          className="prose prose-xl max-w-none dark:prose-invert
+            prose-headings:font-black prose-headings:text-gray-900 dark:prose-headings:text-white
+            prose-p:text-gray-800 dark:prose-p:text-gray-200
+            prose-p:leading-relaxed prose-p:text-lg
+            prose-a:text-[#6C63FF] prose-a:no-underline hover:prose-a:underline
+            prose-img:rounded-2xl prose-img:shadow-lg
+            prose-strong:text-gray-900 dark:prose-strong:text-white
+            prose-li:text-gray-800 dark:prose-li:text-gray-200
+            prose-li:text-lg
+            mb-12"
+          dangerouslySetInnerHTML={{ __html: formatContent(cleanContent(post.content ?? '')) }}
         />
 
         {/* Tags */}
