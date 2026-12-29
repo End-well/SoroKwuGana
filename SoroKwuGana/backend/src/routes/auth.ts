@@ -3,9 +3,31 @@ import path from 'path';
 import { Router, Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
 import { User } from '../models/User.js';
 import { signToken } from '../lib/jwt.js';
 import { authenticate, AuthRequest } from '../middleware/auth.js';
+
+const router = Router();
+
+// ── Rate limiters ─────────────────────────────────────────────────────────────
+// Max 10 login attempts per 15 minutes per IP
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: 'Too many login attempts. Please try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Max 5 register attempts per hour per IP
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { message: 'Too many registration attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 const router = Router();
 
@@ -14,8 +36,13 @@ const LoginSchema = z.object({ email: z.string().email(), password: z.string().m
 const ProfileSchema = z.object({ name: z.string().min(2).optional(), email: z.string().email().optional(), avatar: z.string().url().optional().or(z.literal('')), bio: z.string().max(500).optional(), password: z.string().min(8).optional(), currentPassword: z.string().min(1).optional() });
 const SecuritySchema = z.object({ jwtSecret: z.string().min(16).optional(), jwtExpiresIn: z.enum(['1d','3d','7d','14d','30d','90d']).optional() });
 
-router.post('/register', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/register', registerLimiter, authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    // Only SUPER_ADMIN can create new users — prevents open registration
+    if (req.user!.role !== 'SUPER_ADMIN' && req.user!.role !== 'ADMIN') {
+      res.status(403).json({ message: 'Only admins can create new users.' });
+      return;
+    }
     const { name, email, password } = RegisterSchema.parse(req.body);
     const existing = await User.findOne({ email });
     if (existing) { res.status(409).json({ message: 'Email already in use' }); return; }
@@ -26,7 +53,7 @@ router.post('/register', async (req: Request, res: Response, next: NextFunction)
   } catch (err) { next(err); }
 });
 
-router.post('/login', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/login', loginLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = LoginSchema.parse(req.body);
     const user = await User.findOne({ email });
