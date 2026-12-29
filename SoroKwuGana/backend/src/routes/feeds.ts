@@ -49,11 +49,16 @@ router.delete('/:id', authenticate, requireRole('SUPER_ADMIN'), async (req: Requ
   } catch (err) { next(err); }
 });
 
-// POST /api/feeds/run — manually trigger the aggregator
+// POST /api/feeds/run — manually trigger the aggregator (runs in background)
 router.post('/run', authenticate, requireRole('ADMIN', 'SUPER_ADMIN'), async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    await runFeedAggregator();
-    res.json({ message: 'Feed aggregator ran successfully' });
+    // Respond immediately — don't wait for aggregator to finish
+    res.json({ message: 'Feed aggregator started in background. Check Posts page in a minute for new drafts.' });
+
+    // Run in background after response is sent
+    runFeedAggregator()
+      .then(() => console.log('✅ Manual feed run complete'))
+      .catch(err => console.error('❌ Manual feed run error:', err.message));
   } catch (err) { next(err); }
 });
 
