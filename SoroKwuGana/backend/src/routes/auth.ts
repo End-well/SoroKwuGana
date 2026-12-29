@@ -8,8 +8,6 @@ import { User } from '../models/User.js';
 import { signToken } from '../lib/jwt.js';
 import { authenticate, AuthRequest } from '../middleware/auth.js';
 
-const router = Router();
-
 // ── Rate limiters ─────────────────────────────────────────────────────────────
 // Max 10 login attempts per 15 minutes per IP
 const loginLimiter = rateLimit({
